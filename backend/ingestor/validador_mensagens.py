@@ -7,6 +7,13 @@ VERSAO_ESQUEMA_SUPORTADA = "1.0"
 ORIGENS_PERMITIDAS = ("app", "totem")
 CATEGORIAS_PERMITIDAS = ("interacao", "quiz", "presenca", "sensor")
 
+CAMPOS_LOCALIZACAO = ("latitude", "longitude", "accuracy")
+LIMITES_LOCALIZACAO = {
+    "latitude": (-90, 90),
+    "longitude": (-180, 180),
+    "accuracy": (0, float("inf")),
+}
+
 CAMPOS_OBRIGATORIOS = (
     "event_id",
     "session_id",
@@ -85,6 +92,10 @@ def validar_mensagem(
             f"Timestamp inválido: {mensagem['timestamp']}", logger_
         )
 
+    erro_localizacao = _erro_de_localizacao(mensagem)
+    if erro_localizacao:
+        return _registrar_mensagem_invalida(erro_localizacao, logger_)
+
     if topico is not None and not _topico_valido(topico, mensagem):
         return _registrar_mensagem_invalida(
             f"Tópico MQTT inválido: {topico}", logger_
@@ -101,6 +112,35 @@ def validar_mensagem(
         persistencia.append(mensagem)
 
     return mensagem
+
+
+def exige_localizacao(mensagem):
+    return mensagem["category"] == "sensor" and mensagem["origin"] == "app"
+
+
+def _numero(valor):
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+
+def _erro_de_localizacao(mensagem):
+    payload = mensagem["payload"]
+    presentes = [campo for campo in CAMPOS_LOCALIZACAO if campo in payload]
+
+    if not exige_localizacao(mensagem):
+        if presentes:
+            return "Localização só é aceita em sensor do app"
+        return None
+
+    for campo in CAMPOS_LOCALIZACAO:
+        if campo not in payload:
+            return f"Localização incompleta: falta {campo}"
+        if not _numero(payload[campo]):
+            return f"Localização inválida: {campo} deve ser numérico"
+
+    for campo, (minimo, maximo) in LIMITES_LOCALIZACAO.items():
+        if not minimo <= payload[campo] <= maximo:
+            return f"Localização fora do limite: {campo}"
+    return None
 
 
 def _timestamp_valido(timestamp):

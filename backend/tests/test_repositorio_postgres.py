@@ -2,7 +2,11 @@ import asyncio
 import json
 from datetime import datetime, timezone
 
-from ingestor.repositorio_postgres import RepositorioPostgres, evento_para_linha
+from ingestor.repositorio_postgres import (
+    SQL_INSERIR_EVENTO,
+    RepositorioPostgres,
+    evento_para_linha,
+)
 
 TOPICO = "dsm/prod/app/interacao/tela"
 
@@ -40,6 +44,45 @@ def test_linha_segue_a_ordem_das_colunas_do_insert():
         TOPICO,
         "1.0",
     )
+
+
+def mensagem_sensor_do_app():
+    msg = mensagem_valida()
+    msg["category"] = "sensor"
+    msg["payload"] = {"latitude": -23.65, "longitude": -46.73, "accuracy": 12.5}
+    return msg
+
+
+def test_linha_tem_onze_colunas_com_localizacao_vazia_fora_do_sensor_do_app():
+    linha = evento_para_linha(mensagem_valida(), TOPICO)
+
+    assert len(linha) == 11
+    assert linha[8:] == (None, None, None)
+
+
+def test_sensor_do_app_leva_latitude_longitude_e_precisao_para_as_colunas():
+    linha = evento_para_linha(mensagem_sensor_do_app(), "dsm/prod/app/sensor/gps")
+
+    assert linha[8:] == (-23.65, -46.73, 12.5)
+
+
+def test_sensor_do_totem_nao_preenche_localizacao():
+    msg = mensagem_valida()
+    msg["category"] = "sensor"
+    msg["origin"] = "totem"
+    msg["payload"] = {"pessoas": 3}
+
+    linha = evento_para_linha(msg, "dsm/prod/totem/sensor/contagem")
+
+    assert linha[8:] == (None, None, None)
+
+
+def test_insert_tem_as_tres_colunas_de_localizacao_e_onze_parametros():
+    assert "location_latitude" in SQL_INSERIR_EVENTO
+    assert "location_longitude" in SQL_INSERIR_EVENTO
+    assert "location_accuracy" in SQL_INSERIR_EVENTO
+    assert "$11" in SQL_INSERIR_EVENTO
+    assert "$12" not in SQL_INSERIR_EVENTO
 
 
 def test_timestamp_com_z_vira_data_hora_em_utc():

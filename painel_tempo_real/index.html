@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSM Conecta - Painel em tempo real</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f9; color: #1c2430; }
+  header { background: #1c2f4a; color: #fff; padding: 14px 20px; }
+  header h1 { margin: 0; font-size: 18px; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px 20px; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 14px; }
+  label { display: flex; flex-direction: column; font-size: 12px; gap: 3px; }
+  input { padding: 6px 8px; font-size: 14px; }
+  button { padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  #estado { font-size: 13px; margin-bottom: 14px; }
+  .cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .cartao { background: #fff; border-radius: 8px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .cartao b { display: block; font-size: 28px; }
+  .cartao span { font-size: 12px; color: #5b6573; }
+  h2 { font-size: 15px; margin: 18px 0 6px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e3e7ec; }
+  th { background: #e8edf3; }
+</style>
+</head>
+<body>
+<header><h1>DSM Conecta - Painel em tempo real</h1></header>
+<main>
+  <form id="formulario">
+    <label>Endereço do broker (WebSocket)
+      <input id="endereco" value="ws://127.0.0.1:9001" size="26">
+    </label>
+    <label>Usuário MQTT <input id="usuario" autocomplete="off"></label>
+    <label>Senha MQTT <input id="senha" type="password" autocomplete="off"></label>
+    <button type="submit">Conectar</button>
+  </form>
+  <div id="estado">Desconectado.</div>
+
+  <div class="cartoes">
+    <div class="cartao"><b id="ativos">0</b><span>visitantes ativos (últimos 5 min)</span></div>
+    <div class="cartao"><b id="presencas">0</b><span>registros de presença</span></div>
+    <div class="cartao"><b id="total">0</b><span>eventos recebidos</span></div>
+    <div class="cartao"><b id="atraso">-</b><span>atraso do último evento</span></div>
+  </div>
+
+  <h2>Por categoria e por origem</h2>
+  <div id="detalhe">-</div>
+
+  <h2>Últimos eventos</h2>
+  <table>
+    <thead><tr><th>Hora</th><th>Origem</th><th>Categoria</th><th>Sessão</th><th>Tópico</th></tr></thead>
+    <tbody id="lista"></tbody>
+  </table>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script src="contagem.js"></script>
+<script>
+  const JANELA_MS = 5 * 60 * 1000;
+  const MAX_LINHAS = 20;
+  let contador = Contagem.criarContador(JANELA_MS);
+  let cliente = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function mostrar() {
+    $("ativos").textContent = contador.ativos(Date.now());
+    $("presencas").textContent = contador.presencas();
+    $("total").textContent = contador.total();
+    const partes = (obj) => Object.entries(obj).map(([k, v]) => k + ": " + v).join(" | ") || "-";
+    $("detalhe").textContent = "Categorias: " + partes(contador.porCategoria()) +
+      "  //  Origens: " + partes(contador.porOrigem());
+  }
+
+  function aoReceber(topico, payload) {
+    const evento = Contagem.interpretarMensagem(payload.toString());
+    if (!evento) return;
+    const agora = Date.now();
+    contador.registrar(evento, agora);
+
+    const instante = Date.parse(evento.timestamp);
+    if (!Number.isNaN(instante)) {
+      $("atraso").textContent = Math.max(0, agora - instante) + " ms";
+    }
+    const linha = document.createElement("tr");
+    [new Date(agora).toLocaleTimeString("pt-BR"), evento.origin, evento.category,
+     evento.session_id, topico].forEach((texto) => {
+      const celula = document.createElement("td");
+      celula.textContent = texto;
+      linha.appendChild(celula);
+    });
+    $("lista").prepend(linha);
+    while ($("lista").children.length > MAX_LINHAS) $("lista").lastChild.remove();
+    mostrar();
+  }
+
+  $("formulario").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (cliente) cliente.end(true);
+    contador = Contagem.criarContador(JANELA_MS);
+    $("lista").textContent = "";
+    mostrar();
+    $("estado").textContent = "Conectando...";
+
+    cliente = mqtt.connect($("endereco").value, {
+      username: $("usuario").value,
+      password: $("senha").value,
+      clientId: "painel-" + Math.random().toString(16).slice(2, 8),
+      reconnectPeriod: 3000,
+    });
+    cliente.on("connect", () => {
+      $("estado").textContent = "Conectado. Escutando dsm/prod/#";
+      cliente.subscribe("dsm/prod/#", { qos: 1 });
+    });
+    cliente.on("reconnect", () => { $("estado").textContent = "Reconectando..."; });
+    cliente.on("error", (erro) => { $("estado").textContent = "Erro: " + erro.message; });
+    cliente.on("message", aoReceber);
+  });
+
+  setInterval(mostrar, 1000);
+</script>
+</body>
+</html>
