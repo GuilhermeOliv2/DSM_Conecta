@@ -1,0 +1,4 @@
+fastapi
+uvicorn[standard]
+psycopg[binary]>=3.2,<4
+PyJWT>=2.10,<3

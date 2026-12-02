@@ -19,13 +19,17 @@ Thumbs.db
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+.tox/
+.nox/
 .venv/
+venv/
+ENV/
 
 # Flutter, Dart e Pub
 **/.dart_tool/
