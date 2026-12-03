@@ -1,106 +1,97 @@
 import asyncio
 import json
 import os
+from datetime import datetime
+
+from ingestor.validador_mensagens import CAMPOS_LOCALIZACAO, exige_localizacao
+
+SQL_INSERIR_EVENTO = """
+INSERT INTO telemetry_event (
+    event_id, session_id, category, origin, topic,
+    schema_version, occurred_at, payload,
+    location_latitude, location_longitude, location_accuracy
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)
+ON CONFLICT (event_id, occurred_at) DO NOTHING
+RETURNING event_id
+"""
+
+SQL_LISTAR_DESDE = """
+SELECT event_id, session_id, category, origin, occurred_at, payload
+FROM telemetry_event
+WHERE occurred_at >= $1
+ORDER BY occurred_at
+"""
+
+
+def _localizacao(evento):
+    if not exige_localizacao(evento):
+        return (None, None, None)
+    return tuple(float(evento["payload"][campo]) for campo in CAMPOS_LOCALIZACAO)
+
+
+def evento_para_linha(evento, topico):
+    return (
+        evento["event_id"],
+        evento["session_id"],
+        evento["category"],
+        evento["origin"],
+        topico,
+        evento["schema_version"],
+        datetime.fromisoformat(evento["timestamp"].replace("Z", "+00:00")),
+        json.dumps(evento["payload"]),
+        *_localizacao(evento),
+    )
 
 
 class RepositorioPostgres:
-    _pool = None
+    def __init__(self, pool=None):
+        self._pool = pool
+        self._pool_proprio = pool is None
+        self._pool_lock = asyncio.Lock()
 
-    async def salvar(self, evento):
-        return await asyncio.to_thread(self._salvar, evento)
+    async def _obter_pool(self):
+        if self._pool is not None:
+            return self._pool
+        async with self._pool_lock:
+            if self._pool is None:
+                import asyncpg
+
+                self._pool = await asyncpg.create_pool(
+                    user=os.environ["POSTGRES_USER"],
+                    password=os.environ["POSTGRES_PASSWORD"],
+                    database=os.environ["POSTGRES_DB"],
+                    host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
+                    port=int(os.getenv("POSTGRES_PORT", "5432")),
+                )
+        return self._pool
+
+    async def salvar(self, evento, topico):
+        linha = evento_para_linha(evento, topico)
+        pool = await self._obter_pool()
+        inserido = await pool.fetchval(SQL_INSERIR_EVENTO, *linha)
+        return inserido is not None
 
     async def listar_desde(self, instante):
-        return await asyncio.to_thread(self._listar_desde, instante)
+        pool = await self._obter_pool()
+        linhas = await pool.fetch(SQL_LISTAR_DESDE, instante)
+        return [
+            {
+                "event_id": linha["event_id"],
+                "session_id": linha["session_id"],
+                "category": linha["category"],
+                "origin": linha["origin"],
+                "timestamp": linha["occurred_at"],
+                "payload": (
+                    json.loads(linha["payload"])
+                    if isinstance(linha["payload"], str)
+                    else linha["payload"]
+                ),
+            }
+            for linha in linhas
+        ]
 
-    @staticmethod
-    def _conectar():
-        if RepositorioPostgres._pool is None:
-            from psycopg2 import pool
-
-            configuracao = RepositorioPostgres._configuracao()
-            RepositorioPostgres._pool = pool.ThreadedConnectionPool(
-                minconn=1,
-                maxconn=30,
-                **configuracao,
-            )
-        return RepositorioPostgres._pool
-
-    @staticmethod
-    def _configuracao():
-        return {
-            "dbname": os.environ["POSTGRES_DB"],
-            "user": os.environ["POSTGRES_USER"],
-            "password": os.environ["POSTGRES_PASSWORD"],
-            "host": os.getenv("POSTGRES_HOST", "127.0.0.1"),
-            "port": os.getenv("POSTGRES_PORT", "5432"),
-        }
-
-    @classmethod
-    def _obter_conexao(cls):
-        pool_ = cls._conectar()
-        return pool_.getconn(), pool_
-
-    @staticmethod
-    def _devolver_conexao(pool_, conexao):
-        if conexao.closed:
-            pool_.putconn(conexao, close=True)
-            return
-        conexao.commit()
-        pool_.putconn(conexao)
-
-    @classmethod
-    def _salvar(cls, evento):
-        conexao, pool_ = cls._obter_conexao()
-        try:
-            with conexao.cursor() as cursor:
-                cursor.execute(
-                    """
-                    INSERT INTO eventos_telemetria (
-                        event_id, session_id, category, origin,
-                        event_timestamp, schema_version, payload
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)
-                    ON CONFLICT (event_id) DO NOTHING
-                    """,
-                    (
-                        evento["event_id"],
-                        evento["session_id"],
-                        evento["category"],
-                        evento["origin"],
-                        evento["timestamp"],
-                        evento["schema_version"],
-                        json.dumps(evento["payload"]),
-                    ),
-                )
-                return cursor.rowcount == 1
-        finally:
-            cls._devolver_conexao(pool_, conexao)
-
-    @classmethod
-    def _listar_desde(cls, instante):
-        conexao, pool_ = cls._obter_conexao()
-        try:
-            with conexao.cursor() as cursor:
-                cursor.execute(
-                    """
-                    SELECT event_id, session_id, category, origin,
-                           event_timestamp, payload
-                    FROM eventos_telemetria
-                    WHERE event_timestamp >= %s
-                    ORDER BY event_timestamp
-                    """,
-                    (instante,),
-                )
-                linhas = cursor.fetchall()
-                return [
-                    {
-                        "event_id": linha[0],
-                        "session_id": linha[1],
-                        "category": linha[2],
-                        "origin": linha[3],
-                        "timestamp": linha[4],
-                        "payload": linha[5],
-                    }
-                    for linha in linhas
-                ]
-        finally:
-            cls._devolver_conexao(pool_, conexao)
+    async def fechar(self):
+        if self._pool_proprio and self._pool is not None:
+            await self._pool.close()
+            self._pool = None

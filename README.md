@@ -106,6 +106,34 @@ SELECT version();
 
 Deve mostrar a versão do PostgreSQL com TimescaleDB. Digite `\q` para sair.
 
+### 5. Executar a estrutura da série temporal
+
+O arquivo [`postgres/init/query_serieTemporal.sql`](postgres/init/query_serieTemporal.sql)
+contém as tabelas, o particionamento, as políticas de retenção e as
+agregações da Iteração 3.
+
+Em uma instalação nova, o Docker executa automaticamente os arquivos SQL da
+pasta `postgres/init` durante a criação do banco. Para executar manualmente
+com o container já iniciado:
+
+```bash
+docker exec -i dsm_conecta_db psql -U seu_usuario -d nome_do_banco < postgres/init/query_serieTemporal.sql
+```
+
+Se o banco já tiver sido criado, os scripts de inicialização não são
+executados novamente automaticamente. Nesse caso, use o comando manual acima.
+O SQL utiliza `IF NOT EXISTS` em suas estruturas principais, permitindo
+reexecutá-lo sem recriar as tabelas existentes.
+
+Para conferir as tabelas criadas:
+
+```bash
+docker exec -it dsm_conecta_db psql -U seu_usuario -d nome_do_banco -c "\dt"
+```
+
+As principais estruturas são `telemetry_event`, `telemetry_event_dedup`,
+`telemetry_hourly`, `telemetry_daily` e `public_telemetry_daily`.
+
 ### Comandos úteis
 
 | Ação | Comando |
@@ -159,7 +187,9 @@ O CI roda esse comando e também reprova o pull request se a cobertura ficar aba
 
 ## API de métricas e canal em tempo real
 
-O backend oferece métricas REST protegidas por token e atualizações agregadas por WebSocket. Configure as mesmas credenciais PostgreSQL usadas no `.env` e defina um token administrativo forte no terminal:
+O backend oferece métricas REST protegidas por token e atualizações agregadas
+por WebSocket. Configure as credenciais PostgreSQL usadas no `.env` e defina
+um token administrativo forte no terminal:
 
 ```bash
 $env:POSTGRES_USER = "seu_usuario"
@@ -186,7 +216,7 @@ Para uma implantação acessível pela rede, substitua `127.0.0.1` pelo endereç
 
 ### Publicar telemetria pelo aplicativo
 
-O aplicativo publica eventos de navegação ao abrir/trocar de tela. Leituras de luminosidade e acelerômetro só são publicadas após consentimento, no máximo uma vez a cada 10 segundos; coordenadas de localização não são incluídas. Os métodos de quiz e presença estão disponíveis no serviço de telemetria, mas só devem ser chamados por fluxos reais dessas funcionalidades.
+O aplicativo publica eventos de navegação ao abrir/trocar de tela. Leituras de luminosidade e acelerômetro são publicadas após consentimento, no máximo uma vez a cada 10 segundos; coordenadas de localização não são incluídas. **Atenção:** o contrato atual do backend exige latitude, longitude e precisão em eventos `sensor` do app. Portanto, as leituras atuais sem coordenadas são rejeitadas e a integração de sensores permanece pendente de alinhamento com a política de privacidade. Os métodos de quiz e presença estão disponíveis no serviço de telemetria, mas só devem ser chamados por fluxos reais dessas funcionalidades.
 
 Configure o endereço e as credenciais MQTT ao iniciar o app. Use a porta `1883` para Android/desktop e `9001` para WebSocket no navegador:
 
@@ -272,9 +302,95 @@ dart run -DMQTT_HOST=127.0.0.1 -DMQTT_PORT=1883 \
   sensor_simulado.dart
 ```
 
-O consumidor valida o esquema, encaminha as mensagens para uma fila assíncrona e persiste eventos válidos em `eventos_telemetria`; a chave `event_id` impede duplicações no banco. Cada publicação do sensor usa QoS 1 e retenção. O cliente também configura uma mensagem de última vontade no tópico `dsm/prod/totem/sensor/status`.
+O serviço valida o esquema e o tópico, encaminha as mensagens para uma fila
+assíncrona e persiste eventos válidos em `telemetry_event`. A restrição do
+banco descarta repetições com o mesmo `event_id` e `occurred_at`. Cada
+publicação do sensor usa QoS 1 e retenção. O cliente também configura uma
+mensagem de última vontade no tópico `dsm/prod/totem/sensor/status`.
 
 Instâncias simultâneas do consumidor geram um identificador MQTT exclusivo por padrão. Para fixar um identificador em uma instância, defina `MQTT_CLIENT_ID`; não reutilize o mesmo valor em processos concorrentes.
+
+## Serviço de ingestão (grava no PostgreSQL)
+
+O serviço assina `dsm/prod/#` no broker, valida cada mensagem e grava as
+válidas na tabela `telemetry_event` do PostgreSQL/TimescaleDB.
+
+- **Repetidas:** o próprio banco descarta (`ON CONFLICT (event_id, occurred_at) DO NOTHING`) e o serviço registra no log.
+- **Inválidas** (JSON quebrado, campo ausente, categoria ou origem fora da lista, tópico que não bate com a mensagem): vão para o log e não chegam ao banco.
+- **Status** (tópicos terminados em `/status`): apenas registrados no log, pois não são eventos.
+- **Falha do banco:** o serviço registra o erro e continua rodando.
+
+Antes de rodar, é preciso:
+
+1. Subir o broker e o banco: `docker compose up -d`.
+2. O script `postgres/init/query_serieTemporal.sql` cria o esquema de série temporal em instalações novas.
+3. Instalar as dependências: `python -m pip install -r backend/requirements.txt`.
+
+> Se outro container PostgreSQL (de outro projeto) estiver usando a porta
+> `5432` da máquina, o serviço conecta nele e falha com
+> `password authentication failed`. Pare o outro container ou confira com
+> `docker ps` qual deles publica a porta.
+
+Na raiz do projeto, no PowerShell, carregue o `.env` e inicie o serviço:
+
+```powershell
+Get-Content .env | ForEach-Object { if ($_ -match '^([A-Z_]+)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] } }
+cd backend
+python -m ingestor.servico_ingestao
+```
+
+Variáveis usadas (todas já existem no `.env`): `MQTT_USER`, `MQTT_PASSWORD`,
+`POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` são obrigatórias;
+`MQTT_HOST`, `MQTT_PORT`, `POSTGRES_HOST` e `POSTGRES_PORT` são opcionais
+(padrão `127.0.0.1`, `1883` e `5432`).
+
+Para encerrar, use `Ctrl+C`. Com o sensor publicando, confira o que foi gravado:
+
+```powershell
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT origin, category, count(*) FROM telemetry_event GROUP BY 1, 2;"'
+```
+
+Como funciona por dentro:
+
+- Os eventos entram numa fila de 1000 posições e 4 trabalhadores assíncronos os gravam.
+- Se a fila enche, o callback do MQTT fica esperando uma vaga e o cliente para de ler o broker. É a contrapressão (RNF09).
+- A confirmação (QoS 1) ao broker é dada quando a mensagem entra na fila, e não quando é gravada. Se o serviço for derrubado, as mensagens que estavam na fila se perdem.
+
+## Painel em tempo real
+
+A pasta `painel_tempo_real/` tem uma página que assina o WebSocket do
+Mosquitto (porta `9001`) e mostra, enquanto os eventos chegam, os visitantes
+ativos nos últimos 5 minutos, os registros de presença, o total de eventos, a
+contagem por categoria e origem e o atraso do último evento.
+
+Com o broker de pé, sirva a pasta e abra no navegador:
+
+```bash
+cd painel_tempo_real
+python -m http.server 8099
+```
+
+Abra `http://127.0.0.1:8099/index.html`, informe o usuário e a senha do
+`MQTT_USER` e `MQTT_PASSWORD` do `.env` e clique em Conectar. As credenciais
+ficam só na página e não são gravadas. Com o sensor publicando, os números
+mudam na hora. A página carrega a biblioteca MQTT da internet, então precisa
+de conexão.
+
+A lógica das contagens fica em `contagem.js` e tem testes, que rodam com
+Node 18 ou superior:
+
+```bash
+cd painel_tempo_real
+node --test
+```
+
+Para medir a latência entre publicar e receber por WebSocket (limite de 3
+segundos, RNF05), com `MQTT_USER` e `MQTT_PASSWORD` no ambiente:
+
+```bash
+cd backend
+python medicao_latencia.py 200
+```
 
 ## Estrutura do projeto
 
@@ -290,7 +406,8 @@ DSM_Conecta/
 
 ## Próximos passos
 
-- [x] Serviço Python para consumir, validar e persistir mensagens MQTT
+- [x] Serviço Python para consumir e validar mensagens MQTT
+- [x] Ingestão assíncrona com fila limitada e persistência PostgreSQL em `telemetry_event`
 - [x] API FastAPI para métricas com autenticação Bearer
 - [x] Motor analítico com janela deslizante, média móvel e detecção de desvios
 - [x] Atualização das métricas via WebSocket

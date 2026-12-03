@@ -63,7 +63,8 @@ def _on_message(client, userdata, message):
 
 async def _executar_consumidor(client):
     global _event_loop, _ingestor
-    ingestor = Ingestor(RepositorioPostgres())
+    repositorio = RepositorioPostgres()
+    ingestor = Ingestor(repositorio)
     await ingestor.iniciar(trabalhadores=30)
     _ingestor = ingestor
     _event_loop = asyncio.get_running_loop()
@@ -77,6 +78,7 @@ async def _executar_consumidor(client):
             client.loop_stop()
         await ingestor.aguardar_fila_vazia()
         await ingestor.parar()
+        await repositorio.fechar()
         _ingestor = None
         _event_loop = None
 

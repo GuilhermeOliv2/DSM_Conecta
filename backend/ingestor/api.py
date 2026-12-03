@@ -3,6 +3,7 @@ import hmac
 import math
 import os
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket
@@ -63,14 +64,23 @@ def _validar_admin(authorization: str | None = Header(default=None)):
 
 
 def criar_app(repositorio=None):
+    repositorio_proprio = repositorio is None
     if repositorio is None:
         repositorio = RepositorioPostgres()
     limiar_desvios = _obter_limiar_desvios()
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        yield
+        if repositorio_proprio:
+            await repositorio.fechar()
+
     app = FastAPI(
         title="DSM Conecta - API de Métricas",
         version="1.0.0",
         openapi_url="/api/v1/openapi.json",
         docs_url="/api/v1/docs",
+        lifespan=lifespan,
     )
     allowed_origins = [
         origin.strip()
