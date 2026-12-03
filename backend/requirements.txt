@@ -4,6 +4,7 @@ flake8
 fastapi
 uvicorn
 httpx
+websockets
 paho-mqtt
 pandas
 psycopg2-binary

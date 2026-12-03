@@ -39,6 +39,8 @@ dependencies:
   sensors_plus: ^7.1.1
 
   material_ui: any
+  http: ^1.6.0
+  mqtt_client: ^10.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

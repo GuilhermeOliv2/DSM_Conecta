@@ -27,6 +27,8 @@ jobs:
       POSTGRES_DB: dsm_conecta_ci
       MQTT_USER: ci_mqtt_user
       MQTT_PASSWORD: ci_mqtt_password
+      ADMIN_API_TOKEN: ci_admin_token
+      ANALYSIS_SIGMA_THRESHOLD: "2.0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -66,6 +68,8 @@ jobs:
       POSTGRES_DB: dsm_conecta_ci
       MQTT_USER: ci_mqtt_user
       MQTT_PASSWORD: ci_mqtt_password
+      ADMIN_API_TOKEN: ci_admin_token
+      ANALYSIS_SIGMA_THRESHOLD: "2.0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -75,8 +79,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes mosquitto-clients
 
-      - name: Start Mosquitto and PostgreSQL
-        run: docker compose up --detach mosquitto postgres
+      - name: Start complete integration stack
+        run: docker compose up --detach --build mosquitto postgres api ingestor
 
       - name: Wait for PostgreSQL
         shell: bash
@@ -133,6 +137,46 @@ jobs:
             --message "$message"
           wait "$subscriber_pid"
           grep --fixed-strings --line-regexp "$message" /tmp/mqtt-message
+
+      - name: Verify MQTT persistence and metrics API
+        shell: bash
+        run: |
+          event_id="ci-integration-${GITHUB_RUN_ID}"
+          timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          message="{\"event_id\":\"$event_id\",\"session_id\":\"ci-session\",\"category\":\"interacao\",\"origin\":\"app\",\"timestamp\":\"$timestamp\",\"schema_version\":\"1.0\",\"payload\":{\"tela\":\"matriz_curricular\"}}"
+
+          mosquitto_pub \
+            --host 127.0.0.1 \
+            --port 1883 \
+            --topic dsm/prod/app/interacao/matriz_curricular \
+            --qos 1 \
+            -u "$MQTT_USER" \
+            -P "$MQTT_PASSWORD" \
+            --message "$message"
+
+          sleep 3
+
+          docker compose exec --no-TTY postgres psql \
+            --username "$POSTGRES_USER" \
+            --dbname "$POSTGRES_DB" \
+            --tuples-only \
+            --command "SELECT event_id FROM eventos_telemetria WHERE event_id = '$event_id';" \
+            | grep --fixed-strings "$event_id"
+
+          curl --fail --silent \
+            --header "Authorization: Bearer $ADMIN_API_TOKEN" \
+            "http://127.0.0.1:8000/api/v1/metrics/summary?window_minutes=5" \
+            | grep --fixed-strings '"content":"matriz_curricular"'
+
+      - name: Run non-functional benchmark
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check -r backend/requirements.txt
+          python backend/ensaios_rnf.py \
+            --requests 100 \
+            --concurrency 10 \
+            --load-messages 50 \
+            --load-duration 10
 
       - name: Show service logs on failure
         if: failure()

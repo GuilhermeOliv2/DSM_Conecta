@@ -19,12 +19,14 @@ Além de divulgar o curso, o sistema coleta dados anônimos de navegação (tele
 
 ## Ambiente local com Docker
 
-O arquivo `docker-compose.yml` sobe dois serviços:
+O arquivo `docker-compose.yml` sobe cinco serviços:
 
 | Serviço | Container | Portas |
 | :--- | :--- | :--- |
 | Mosquitto (MQTT) | `mosquitto` | `1883` (MQTT), `9001` (WebSocket) |
 | PostgreSQL/TimescaleDB | `dsm_conecta_db` | `5432` |
+| API FastAPI e WebSocket | `dsm_conecta_api` | `8000` |
+| Consumidor MQTT | `dsm_conecta_ingestor` | - |
 
 ### 1. Criar o arquivo `.env`
 
@@ -36,6 +38,8 @@ POSTGRES_PASSWORD=sua_senha
 POSTGRES_DB=nome_do_banco
 MQTT_USER=seu_usuario_mqtt
 MQTT_PASSWORD=sua_senha_mqtt
+ADMIN_API_TOKEN=gere-um-token-forte
+ANALYSIS_SIGMA_THRESHOLD=2.0
 ```
 
 O broker exige autenticação: ao subir, o container cria o arquivo de senhas a partir de `MQTT_USER` e `MQTT_PASSWORD`. Clientes sem usuário e senha são recusados.
@@ -46,7 +50,14 @@ O broker exige autenticação: ao subir, o container cria o arquivo de senhas a 
 docker compose up -d
 ```
 
-Na primeira vez o Docker baixa as imagens; depois é só iniciar. O `-d` deixa rodando em segundo plano.
+Na primeira vez o Docker baixa as imagens; depois é só iniciar. O `-d` deixa rodando em segundo plano. Na criação de um banco novo, o Docker também executa `postgres/init/001_eventos_telemetria.sql`.
+
+Se o diretório de dados do PostgreSQL já existia antes da criação desse script, aplique-o uma vez manualmente, a partir da raiz do repositório:
+
+```powershell
+Get-Content -Raw postgres/init/001_eventos_telemetria.sql |
+  docker exec -i dsm_conecta_db psql -U seu_usuario -d nome_do_banco
+```
 
 ### 3. Conferir se subiu
 
@@ -109,7 +120,7 @@ Deve mostrar a versão do PostgreSQL com TimescaleDB. Digite `\q` para sair.
 
 ## Testes do backend
 
-Os testes do módulo de validação de mensagens ficam em `backend/tests/` e usam o [pytest](https://docs.pytest.org/). É necessário ter o Python 3 instalado.
+Os testes do backend — validação, ingestão, API e análise — ficam em `backend/tests/` e usam o [pytest](https://docs.pytest.org/). É necessário ter o Python 3 instalado.
 
 ### 1. Instalar as dependências
 
@@ -146,25 +157,108 @@ O CI roda esse comando e também reprova o pull request se a cobertura ficar aba
 
 > O desenvolvimento segue TDD: o teste é commitado antes do código que o faz passar, e o CI (GitHub Actions) roda a suíte a cada push e pull request.
 
-## Receber leituras do sensor simulado via MQTT
+## API de métricas e canal em tempo real
 
-O nó sensor publica eventos diretamente no broker MQTT, no tópico
-`dsm/prod/totem/sensor/contagem`. O consumidor Python valida o JSON, o tópico
-e os campos obrigatórios, exibindo `ACEITO` ou `RECUSADO` no terminal.
-
-Com o broker iniciado e as credenciais do `.env` disponíveis, abra um terminal
-para o consumidor:
+O backend oferece métricas REST protegidas por token e atualizações agregadas por WebSocket. Configure as mesmas credenciais PostgreSQL usadas no `.env` e defina um token administrativo forte no terminal:
 
 ```bash
+$env:POSTGRES_USER = "seu_usuario"
+$env:POSTGRES_PASSWORD = "sua_senha"
+$env:POSTGRES_DB = "nome_do_banco"
+$env:POSTGRES_HOST = "127.0.0.1"
+$env:POSTGRES_PORT = "5432"
+$env:ADMIN_API_TOKEN = "gere-um-token-forte"
+$env:ANALYSIS_SIGMA_THRESHOLD = "2.0"
 cd backend
-$env:MQTT_USER="seu_usuario_mqtt"
-$env:MQTT_PASSWORD="sua_senha_mqtt"
+python -m uvicorn ingestor.api:app --host 127.0.0.1 --port 8000
+```
+
+Documentação interativa: `http://127.0.0.1:8000/api/v1/docs`. As rotas `/api/v1/metrics/*` exigem `Authorization: Bearer <ADMIN_API_TOKEN>`. A janela aceita de 1 a 60 minutos e usa 5 minutos por padrão. O WebSocket em `/api/v1/ws/metrics` envia um resumo a cada segundo e também exige o token no cabeçalho `Authorization`.
+
+No aplicativo Flutter, abra o destino **Painel**, informe o token administrativo e selecione uma janela de 1, 5, 15, 30 ou 60 minutos. O painel atualiza as métricas a cada 2 segundos e pode ser executado em Android, navegador ou desktop após definir `API_BASE_URL`:
+
+```bash
+flutter run -d windows --dart-define=API_BASE_URL=http://127.0.0.1:8000
+flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+Para uma implantação acessível pela rede, substitua `127.0.0.1` pelo endereço HTTPS da API. O token deve ser informado manualmente na tela e não é persistido pelo aplicativo.
+
+### Publicar telemetria pelo aplicativo
+
+O aplicativo publica eventos de navegação ao abrir/trocar de tela. Leituras de luminosidade e acelerômetro só são publicadas após consentimento, no máximo uma vez a cada 10 segundos; coordenadas de localização não são incluídas. Os métodos de quiz e presença estão disponíveis no serviço de telemetria, mas só devem ser chamados por fluxos reais dessas funcionalidades.
+
+Configure o endereço e as credenciais MQTT ao iniciar o app. Use a porta `1883` para Android/desktop e `9001` para WebSocket no navegador:
+
+```bash
+flutter run -d windows `
+  --dart-define=API_BASE_URL=http://127.0.0.1:8000 `
+  --dart-define=MQTT_HOST=127.0.0.1 `
+  --dart-define=MQTT_PORT=1883 `
+  --dart-define=MQTT_USER=seu_usuario_mqtt `
+  --dart-define=MQTT_PASSWORD=sua_senha_mqtt
+
+flutter run -d chrome `
+  --dart-define=API_BASE_URL=http://127.0.0.1:8000 `
+  --dart-define=MQTT_HOST=127.0.0.1 `
+  --dart-define=MQTT_PORT=9001 `
+  --dart-define=MQTT_USER=seu_usuario_mqtt `
+  --dart-define=MQTT_PASSWORD=sua_senha_mqtt
+```
+
+No emulador Android, use `MQTT_HOST=10.0.2.2` para acessar o broker da máquina host. Em um aparelho físico, use o IP acessível da máquina que executa o broker. Credenciais de MQTT inseridas via `--dart-define` ficam embutidas no aplicativo compilado; essa configuração é adequada apenas para desenvolvimento controlado. Em produção, use credenciais limitadas por dispositivo/tópico ou um serviço autenticado de retransmissão, nunca reutilize a senha administrativa/API.
+
+Na Web, o cliente usa `ws://` quando o app é servido por HTTP e `wss://` quando servido por HTTPS; nesse último caso, configure um proxy TLS para o listener WebSocket do Mosquitto.
+
+O motor divide a janela em cinco intervalos iguais, calcula a média móvel e o desvio padrão dos quatro intervalos anteriores e sinaliza anomalia quando os acessos do intervalo atual excedem a média em mais de dois desvios padrão. A contagem de visitantes considera sessões distintas da origem `app` com atividade na janela; presenças da categoria `presenca` são totalizadas e agrupadas pelo `payload.event_id` (ou `payload.evento_id`). A distribuição do questionário reconhece `profile` ou `perfil` no payload, e o ranking de conteúdo reconhece `tela` ou `screen`.
+
+## Ensaios dos requisitos não funcionais
+
+Com o Docker Compose iniciado, execute o ensaio completo a partir da raiz:
+
+```bash
+python backend/ensaios_rnf.py
+```
+
+O relatório verifica:
+
+- **RNF04:** p95 das requisições HTTP em até 500 ms.
+- **RNF05:** publicação MQTT até persistência e consulta da API em até 3 segundos.
+- **RNF06:** taxa nominal de 50 mensagens MQTT por segundo.
+- **RNF08:** consulta de painel em menos de 2 segundos com uma carga temporária de um milhão de linhas.
+
+Para separar os ensaios:
+
+```bash
+python backend/ensaios_rnf.py --skip-e2e --skip-load --skip-million
+python backend/ensaios_rnf.py --skip-api --skip-load --skip-million
+python backend/ensaios_rnf.py --skip-api --skip-e2e --skip-million --load-messages 50 --load-duration 10
+python backend/ensaios_rnf.py --skip-api --skip-e2e --skip-load
+```
+
+Use `--requests`, `--concurrency`, `--load-messages` e `--load-duration` para ajustar o volume. Os resultados são exibidos em JSON e devem ser arquivados no relatório da entrega.
+
+O token não substitui HTTPS: em ambientes acessíveis pela rede, termine TLS em um proxy reverso antes de expor a API. A configuração local acima limita a API à máquina local.
+
+O contrato público está em `docs/openapi.yaml`. Ele separa claramente os endpoints implementados dos planejados e documenta autenticação Bearer, janela configurável, respostas 401/503 e o canal WebSocket. Configure as origens web no `.env` com `CORS_ALLOWED_ORIGINS`, separadas por vírgula. O FastAPI também disponibiliza o contrato gerado em `http://127.0.0.1:8000/api/v1/openapi.json` e a documentação em `/api/v1/docs`.
+
+## Receber e persistir leituras via MQTT
+
+O nó sensor publica eventos no tópico `dsm/prod/totem/sensor/contagem`. Eventos do aplicativo usam a hierarquia `dsm/<ambiente>/<origem>/<categoria>/<identificador>`. O consumidor assina `dsm/prod/+/+/+` e valida cada tópico antes da persistência. Com o banco e o broker iniciados, abra um terminal para o consumidor, configurando também as credenciais MQTT:
+
+```powershell
+cd backend
+$env:MQTT_USER = "seu_usuario_mqtt"
+$env:MQTT_PASSWORD = "sua_senha_mqtt"
+$env:POSTGRES_USER = "seu_usuario"
+$env:POSTGRES_PASSWORD = "sua_senha"
+$env:POSTGRES_DB = "nome_do_banco"
 python -m ingestor.mqtt_consumer
 ```
 
 Em outro terminal, execute o nó sensor:
 
-```bash
+```powershell
 cd sensor_simulado
 dart run -DMQTT_USER=seu_usuario_mqtt -DMQTT_PASSWORD=sua_senha_mqtt sensor_simulado.dart
 ```
@@ -178,10 +272,9 @@ dart run -DMQTT_HOST=127.0.0.1 -DMQTT_PORT=1883 \
   sensor_simulado.dart
 ```
 
-Cada publicação usa QoS 1 e retenção. O cliente também configura uma mensagem
-de última vontade no tópico `dsm/prod/totem/sensor/status`. A API FastAPI
-continua disponível para consultas e integrações HTTP, mas não substitui o
-transporte MQTT exigido pela arquitetura.
+O consumidor valida o esquema, encaminha as mensagens para uma fila assíncrona e persiste eventos válidos em `eventos_telemetria`; a chave `event_id` impede duplicações no banco. Cada publicação do sensor usa QoS 1 e retenção. O cliente também configura uma mensagem de última vontade no tópico `dsm/prod/totem/sensor/status`.
+
+Instâncias simultâneas do consumidor geram um identificador MQTT exclusivo por padrão. Para fixar um identificador em uma instância, defina `MQTT_CLIENT_ID`; não reutilize o mesmo valor em processos concorrentes.
 
 ## Estrutura do projeto
 
@@ -197,7 +290,10 @@ DSM_Conecta/
 
 ## Próximos passos
 
-- [x] Serviço Python para consumir e validar as mensagens MQTT
-- [ ] API FastAPI para as consultas
-- [ ] App Flutter
-- [ ] Scripts SQL das tabelas de telemetria
+- [x] Serviço Python para consumir, validar e persistir mensagens MQTT
+- [x] API FastAPI para métricas com autenticação Bearer
+- [x] Motor analítico com janela deslizante, média móvel e detecção de desvios
+- [x] Atualização das métricas via WebSocket
+- [x] Painel Flutter com autenticação por token e atualização das métricas
+- [ ] Build final e homologação nas três plataformas Flutter
+- [x] SQL de inicialização da tabela de telemetria
