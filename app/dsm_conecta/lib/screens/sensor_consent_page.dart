@@ -9,11 +9,13 @@ class SensorConsentPage extends StatefulWidget {
     required this.onConsentChanged,
     this.latestReading,
     this.sensorError,
+    this.telemetryError,
   });
 
   final Future<void> Function(bool) onConsentChanged;
   final DeviceSensorReading? latestReading;
   final String? sensorError;
+  final String? telemetryError;
 
   @override
   State<SensorConsentPage> createState() => _SensorConsentPageState();
@@ -140,6 +142,13 @@ class _SensorConsentPageState extends State<SensorConsentPage> {
               const SizedBox(height: 12),
               Text(
                 'Não foi possível iniciar a coleta: ${widget.sensorError}',
+                style: TextStyle(color: Colors.red.shade700),
+              ),
+            ],
+            if (widget.telemetryError != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Telemetria indisponível: ${widget.telemetryError}',
                 style: TextStyle(color: Colors.red.shade700),
               ),
             ],

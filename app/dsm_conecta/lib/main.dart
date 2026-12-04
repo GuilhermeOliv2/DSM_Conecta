@@ -1,17 +1,26 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'models/device_sensor_reading.dart';
 import 'screens/sensor_consent_page.dart';
+import 'screens/dashboard_metrics_page.dart';
 import 'services/device_sensor_service.dart';
+import 'services/telemetry_service.dart';
 
 void main() {
   runApp(const DsmConectaApp());
 }
 
 class DsmConectaApp extends StatefulWidget {
-  const DsmConectaApp({super.key, this.onConsentChanged});
+  const DsmConectaApp({
+    super.key,
+    this.onConsentChanged,
+    this.telemetryService,
+  });
 
   final Future<void> Function(bool)? onConsentChanged;
+  final TelemetryService? telemetryService;
 
   @override
   State<DsmConectaApp> createState() => _DsmConectaAppState();
@@ -19,12 +28,17 @@ class DsmConectaApp extends StatefulWidget {
 
 class _DsmConectaAppState extends State<DsmConectaApp> {
   late final DeviceSensorService _sensorService;
+  late final TelemetryService _telemetryService;
   DeviceSensorReading? _latestReading;
   String? _sensorError;
+  String? _telemetryError;
+  bool _sensorConsentGiven = false;
+  DateTime? _lastSensorEventAt;
 
   @override
   void initState() {
     super.initState();
+    _telemetryService = widget.telemetryService ?? TelemetryService();
     _sensorService = DeviceSensorService(
       onReading: (reading) {
         if (mounted) {
@@ -32,30 +46,57 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
             _latestReading = reading;
           });
         }
+        unawaited(_publishSensorReading(reading));
       },
     );
   }
 
   @override
   void dispose() {
-    _sensorService.stop();
+    unawaited(_sensorService.stop());
+    unawaited(_telemetryService.dispose());
     super.dispose();
   }
 
   Future<void> _handleConsentChanged(bool consentGiven) async {
     if (!consentGiven) {
+      _sensorConsentGiven = false;
+      _lastSensorEventAt = null;
       await _sensorService.stop();
       setState(() => _sensorError = null);
       return;
     }
 
     try {
+      _sensorConsentGiven = true;
       await _sensorService.start();
       if (mounted) setState(() => _sensorError = null);
     } on SensorAccessException catch (error) {
+      _sensorConsentGiven = false;
       await _sensorService.stop();
       if (mounted) setState(() => _sensorError = error.toString());
       rethrow;
+    }
+  }
+
+  Future<void> _publishSensorReading(DeviceSensorReading reading) async {
+    if (!_sensorConsentGiven) return;
+    final now = DateTime.now();
+    final lastSent = _lastSensorEventAt;
+    if (lastSent != null && now.difference(lastSent).inSeconds < 10) return;
+    _lastSensorEventAt = now;
+    await _publish(() => _telemetryService.publishSensorReading(reading));
+  }
+
+  Future<void> _publishNavigation(String screen) =>
+      _publish(() => _telemetryService.publishInteraction(screen));
+
+  Future<void> _publish(Future<void> Function() publish) async {
+    try {
+      await publish();
+      if (mounted) setState(() => _telemetryError = null);
+    } on TelemetryException catch (error) {
+      if (mounted) setState(() => _telemetryError = error.toString());
     }
   }
 
@@ -66,10 +107,62 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),
-      home: SensorConsentPage(
-        onConsentChanged: widget.onConsentChanged ?? _handleConsentChanged,
-        latestReading: _latestReading,
-        sensorError: _sensorError,
+      home: _MainNavigation(
+        sensorPage: SensorConsentPage(
+          onConsentChanged: widget.onConsentChanged ?? _handleConsentChanged,
+          latestReading: _latestReading,
+          sensorError: _sensorError,
+          telemetryError: _telemetryError,
+        ),
+        onNavigation: _publishNavigation,
+      ),
+    );
+  }
+}
+
+class _MainNavigation extends StatefulWidget {
+  const _MainNavigation({required this.sensorPage, required this.onNavigation});
+
+  final Widget sensorPage;
+  final Future<void> Function(String) onNavigation;
+
+  @override
+  State<_MainNavigation> createState() => _MainNavigationState();
+}
+
+class _MainNavigationState extends State<_MainNavigation> {
+  int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.onNavigation('sensores'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [widget.sensorPage, const DashboardMetricsPage()],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (index) {
+          if (index == _currentIndex) return;
+          setState(() => _currentIndex = index);
+          unawaited(widget.onNavigation(index == 0 ? 'sensores' : 'painel'));
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.sensors_outlined),
+            label: 'Sensores',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            label: 'Painel',
+          ),
+        ],
       ),
     );
   }

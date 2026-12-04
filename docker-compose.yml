@@ -34,3 +34,44 @@ services:
     volumes:
       - ./postgres/data:/var/lib/postgresql/data #Mapeando a pasta de dados do host para o container
       - ./postgres/init:/docker-entrypoint-initdb.d #Mapeando a pasta de inicialização do host para o container, permitindo a execução de scripts SQL na inicialização do banco de dados
+  api:
+    build:
+      context: ./backend
+    container_name: dsm_conecta_api
+    restart: unless-stopped
+    command: uvicorn ingestor.api:app --host 0.0.0.0 --port 8000
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN}
+      ANALYSIS_SIGMA_THRESHOLD: ${ANALYSIS_SIGMA_THRESHOLD:-2.0}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:3000,http://localhost:5173,http://localhost:8000}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_started
+
+  ingestor:
+    build:
+      context: ./backend
+    container_name: dsm_conecta_ingestor
+    restart: unless-stopped
+    command: python -m ingestor.mqtt_consumer
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      MQTT_CLIENT_ID: dsm-ingestor-container
+    depends_on:
+      - mosquitto
+      - postgres
