@@ -160,7 +160,7 @@ jobs:
             --username "$POSTGRES_USER" \
             --dbname "$POSTGRES_DB" \
             --tuples-only \
-            --command "SELECT event_id FROM eventos_telemetria WHERE event_id = '$event_id';" \
+            --command "SELECT event_id FROM telemetry_event WHERE event_id = '$event_id';" \
             | grep --fixed-strings "$event_id"
 
           curl --fail --silent \

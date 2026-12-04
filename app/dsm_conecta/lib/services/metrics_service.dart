@@ -30,16 +30,12 @@ class MetricsService {
     required String token,
     required int windowMinutes,
   }) async {
-    final uri = Uri.parse(
-      '$baseUrl/api/v1/metrics/summary',
-    ).replace(queryParameters: {'window_minutes': '$windowMinutes'});
+    final uri = Uri.parse('$baseUrl/api/v1/metrics/summary')
+        .replace(queryParameters: {'window_minutes': '$windowMinutes'});
 
     final response = await _client.get(
       uri,
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-      },
+      headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
     );
 
     if (response.statusCode == 200) {

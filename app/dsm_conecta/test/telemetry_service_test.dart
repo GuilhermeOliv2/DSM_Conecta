@@ -23,13 +23,10 @@ void main() {
         'dsm/prod/app/quiz/resultado',
         'dsm/prod/app/presenca/checkin',
       ]);
-      expect(
-        {
-          for (final payload in transport.payloads)
-            jsonDecode(payload)['event_id'],
-        },
-        hasLength(3),
-      );
+      expect({
+        for (final payload in transport.payloads)
+          jsonDecode(payload)['event_id'],
+      }, hasLength(3));
 
       final interaction = jsonDecode(transport.payloads[0]);
       expect(interaction['event_id'], isNotEmpty);

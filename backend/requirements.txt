@@ -9,3 +9,4 @@ paho-mqtt
 asyncpg
 pandas
 psycopg2-binary
+PyYAML

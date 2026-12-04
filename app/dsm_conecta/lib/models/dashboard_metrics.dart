@@ -23,17 +23,15 @@ class DashboardMetrics {
       activeVisitors: json['active_visitors'] as int,
       presences: json['presences'] as int,
       presencesByEvent: ((json['presences_by_event'] as List<dynamic>? ?? [])
-              .map(
-                (item) => EventPresence.fromJson(
-                  Map<String, dynamic>.from(item as Map),
-                ),
-              )
-              .toList()),
+          .map(
+            (item) =>
+                EventPresence.fromJson(Map<String, dynamic>.from(item as Map)),
+          )
+          .toList()),
       contentRanking: ((json['content_ranking'] as List<dynamic>? ?? [])
           .map(
-            (item) => ContentAccess.fromJson(
-              Map<String, dynamic>.from(item as Map),
-            ),
+            (item) =>
+                ContentAccess.fromJson(Map<String, dynamic>.from(item as Map)),
           )
           .toList()),
       quizDistribution: Map<String, int>.from(

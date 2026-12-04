@@ -210,7 +210,7 @@ def ensaiar_e2e(url, token, timeout=3):
             with psycopg2.connect(**config) as conexao:
                 with conexao.cursor() as cursor:
                     cursor.execute(
-                        "SELECT 1 FROM eventos_telemetria "
+                        "SELECT 1 FROM telemetry_event "
                         "WHERE event_id = %s",
                         (event_id,),
                     )
@@ -452,7 +452,7 @@ def ensaiar_carga_mqtt(mensagens=50, duracao=10):
         with conexao.cursor() as cursor:
             while time.perf_counter() < limite_persistencia:
                 cursor.execute(
-                    "SELECT count(*) FROM eventos_telemetria "
+                    "SELECT count(*) FROM telemetry_event "
                     "WHERE event_id LIKE %s",
                     (f"{lote_id}-%",),
                 )

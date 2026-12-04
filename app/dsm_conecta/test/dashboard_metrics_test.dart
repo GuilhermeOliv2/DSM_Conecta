@@ -60,10 +60,7 @@ void main() {
         headers: {'content-type': 'application/json'},
       );
     });
-    final service = MetricsService(
-      client: client,
-      baseUrl: 'http://api.teste',
-    );
+    final service = MetricsService(client: client, baseUrl: 'http://api.teste');
 
     final metrics = await service.getSummary(
       token: 'token-teste',
@@ -81,10 +78,7 @@ void main() {
         401,
       ),
     );
-    final service = MetricsService(
-      client: client,
-      baseUrl: 'http://api.teste',
-    );
+    final service = MetricsService(client: client, baseUrl: 'http://api.teste');
 
     await expectLater(
       service.getSummary(token: 'invalido', windowMinutes: 5),
