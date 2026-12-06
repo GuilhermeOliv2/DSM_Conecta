@@ -5,6 +5,7 @@ import os
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket
 from fastapi import WebSocketDisconnect
@@ -15,6 +16,7 @@ from ingestor.analise import (
     LIMIAR_DESVIOS_PADRAO,
     gerar_metricas,
 )
+from ingestor.catalogo import CURRICULO_DSM, EVENTOS_PUBLICADOS
 from ingestor.repositorio_postgres import RepositorioPostgres
 
 INTERVALO_ATUALIZACAO_SEGUNDOS = 1
@@ -95,6 +97,7 @@ def criar_app(repositorio=None):
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
+        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_credentials=False,
         allow_methods=["GET", "OPTIONS"],
         allow_headers=["Authorization", "Accept", "Content-Type"],
@@ -131,6 +134,22 @@ def criar_app(repositorio=None):
     @app.get("/health")
     async def health():
         return {"status": "ok"}
+
+    @app.get("/course/curriculum")
+    async def obter_matriz_curricular():
+        return CURRICULO_DSM
+
+    @app.get("/events")
+    async def obter_eventos(
+        category: Literal["EVENTO", "PRAZO", "PROCESSO_SELETIVO"] | None = Query(
+            default=None,
+        ),
+    ):
+        return [
+            evento
+            for evento in EVENTOS_PUBLICADOS
+            if category is None or evento["category"] == category
+        ]
 
     @app.get(
         "/api/v1/metrics/summary",

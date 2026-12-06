@@ -8,6 +8,7 @@ import 'screens/dashboard_metrics_page.dart';
 import 'screens/events_page.dart';
 import 'screens/courses_page.dart';
 import 'services/device_sensor_service.dart';
+import 'services/catalog_service.dart';
 import 'services/telemetry_service.dart';
 
 void main() {
@@ -19,10 +20,12 @@ class DsmConectaApp extends StatefulWidget {
     super.key,
     this.onConsentChanged,
     this.telemetryService,
+    this.catalogService,
   });
 
   final Future<void> Function(bool)? onConsentChanged;
   final TelemetryService? telemetryService;
+  final CatalogService? catalogService;
 
   @override
   State<DsmConectaApp> createState() => _DsmConectaAppState();
@@ -31,6 +34,7 @@ class DsmConectaApp extends StatefulWidget {
 class _DsmConectaAppState extends State<DsmConectaApp> {
   late final DeviceSensorService _sensorService;
   late final TelemetryService _telemetryService;
+  late final CatalogService _catalogService;
   DeviceSensorReading? _latestReading;
   String? _sensorError;
   String? _telemetryError;
@@ -41,6 +45,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   void initState() {
     super.initState();
     _telemetryService = widget.telemetryService ?? TelemetryService();
+    _catalogService = widget.catalogService ?? CatalogService();
     _sensorService = DeviceSensorService(
       onReading: (reading) {
         if (mounted) {
@@ -57,6 +62,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   void dispose() {
     unawaited(_sensorService.stop());
     unawaited(_telemetryService.dispose());
+    _catalogService.dispose();
     super.dispose();
   }
 
@@ -116,6 +122,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
           sensorError: _sensorError,
           telemetryError: _telemetryError,
         ),
+        catalogService: _catalogService,
         onNavigation: _publishNavigation,
       ),
     );
@@ -123,9 +130,14 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
 }
 
 class _MainNavigation extends StatefulWidget {
-  const _MainNavigation({required this.sensorPage, required this.onNavigation});
+  const _MainNavigation({
+    required this.sensorPage,
+    required this.catalogService,
+    required this.onNavigation,
+  });
 
   final Widget sensorPage;
+  final CatalogService catalogService;
   final Future<void> Function(String) onNavigation;
 
   @override
@@ -149,8 +161,8 @@ class _MainNavigationState extends State<_MainNavigation> {
         children: [
           widget.sensorPage,
           const DashboardMetricsPage(),
-          const CoursesPage(),
-          const EventsPage(),
+          CoursesPage(service: widget.catalogService),
+          EventsPage(service: widget.catalogService),
         ],
       ),
       bottomNavigationBar: NavigationBar(

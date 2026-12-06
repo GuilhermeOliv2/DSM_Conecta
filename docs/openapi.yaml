@@ -109,8 +109,8 @@ paths:
     get:
       summary: Retorna a matriz curricular do curso (RF02)
       operationId: getCurriculum
-      x-implementation-status: planned
-      description: Lista as matérias divididas por semestre com resumo do que é ensinado.
+      x-implementation-status: implemented
+      description: Lista as matérias do currículo DSM divididas por semestre.
       responses:
         '200':
           description: Matriz curricular retornada com sucesso.
@@ -174,8 +174,11 @@ paths:
   /events:
     get:
       summary: Apresenta a agenda de eventos, prazos e processo seletivo (RF05)
-      x-implementation-status: planned
-      description: Retorna a lista de eventos institucionais, datas importantes e etapas do vestibular/seleção, com filtros por categoria.
+      x-implementation-status: implemented
+      description: >
+        Retorna eventos institucionais, datas importantes e etapas do
+        vestibular/seleção, com filtros por categoria. A rota retorna uma lista
+        vazia enquanto não houver eventos reais cadastrados no backend.
       parameters:
         - name: category
           in: query

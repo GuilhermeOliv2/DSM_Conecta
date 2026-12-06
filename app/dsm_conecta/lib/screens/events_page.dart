@@ -1,14 +1,40 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/event_item.dart';
+import '../services/catalog_service.dart';
+
 class EventsPage extends StatefulWidget {
-  const EventsPage({super.key});
+  const EventsPage({super.key, this.service});
+
+  final CatalogService? service;
 
   @override
   State<EventsPage> createState() => _EventsPageState();
 }
 
 class _EventsPageState extends State<EventsPage> {
+  late final CatalogService _service;
+  late final bool _ownsService;
+  late Future<List<EventItem>> _events;
   bool _showUpcoming = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsService = widget.service == null;
+    _service = widget.service ?? CatalogService();
+    _events = _service.getEvents();
+  }
+
+  @override
+  void dispose() {
+    if (_ownsService) _service.dispose();
+    super.dispose();
+  }
+
+  void _reload() {
+    setState(() => _events = _service.getEvents());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,71 +60,164 @@ class _EventsPageState extends State<EventsPage> {
         centerTitle: true,
         actions: [
           IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.search, color: Colors.black87),
+            tooltip: 'Atualizar eventos',
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh, color: Colors.black87),
           ),
         ],
       ),
       body: SafeArea(
         top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        child: FutureBuilder<List<EventItem>>(
+          future: _events,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return _EventMessage(
+                icon: Icons.cloud_off_outlined,
+                message:
+                    'Não foi possível carregar os eventos: ${snapshot.error}',
+                action: TextButton.icon(
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Tentar novamente'),
+                ),
+              );
+            }
+
+            final today = DateUtils.dateOnly(DateTime.now());
+            final allEvents = [...?snapshot.data]
+              ..sort(
+                (first, second) => first.startDate.compareTo(second.startDate),
+              );
+            final visibleEvents = allEvents.where((event) {
+              final isUpcoming = !DateUtils.dateOnly(event.startDate)
+                  .isBefore(today);
+              return isUpcoming == _showUpcoming;
+            }).toList();
+
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                _EventFilter(
+                  showUpcoming: _showUpcoming,
+                  onChanged: (value) => setState(() => _showUpcoming = value),
+                ),
+                const SizedBox(height: 20),
+                if (allEvents.isEmpty)
+                  const _EventMessage(
+                    icon: Icons.event_busy_outlined,
+                    message:
+                        'Ainda não há eventos cadastrados. Volte mais tarde '
+                        'para conferir a agenda do DSM.',
+                  )
+                else if (visibleEvents.isEmpty)
+                  _EventMessage(
+                    icon: _showUpcoming
+                        ? Icons.event_available_outlined
+                        : Icons.history,
+                    message: _showUpcoming
+                        ? 'Não há próximos eventos cadastrados.'
+                        : 'Não há eventos passados cadastrados.',
+                  )
+                else
+                  for (final monthGroup in _groupByMonth(visibleEvents)) ...[
+                    _MonthTitle(_monthLabel(monthGroup.key)),
+                    const SizedBox(height: 10),
+                    for (final event in monthGroup.value)
+                      _EventCard(
+                        day: event.startDate.day.toString().padLeft(2, '0'),
+                        month: _monthAbbreviation(event.startDate.month),
+                        title: event.title,
+                        subtitle: _categoryLabel(event.category),
+                        details: _dateDetails(event.startDate),
+                        location: event.location ?? event.description ?? '',
+                      ),
+                    const SizedBox(height: 8),
+                  ],
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<MapEntry<DateTime, List<EventItem>>> _groupByMonth(
+    List<EventItem> events,
+  ) {
+    final grouped = <DateTime, List<EventItem>>{};
+    for (final event in events) {
+      final month = DateTime(event.startDate.year, event.startDate.month);
+      grouped.putIfAbsent(month, () => []).add(event);
+    }
+    return grouped.entries.toList();
+  }
+
+  String _monthLabel(DateTime month) =>
+      '${_monthNames[month.month - 1]} ${month.year}';
+
+  String _monthAbbreviation(int month) =>
+      _monthNames[month - 1].substring(0, 3).toUpperCase();
+
+  String _dateDetails(DateTime date) =>
+      '${_weekdayNames[date.weekday - 1]} • '
+      '${date.hour.toString().padLeft(2, '0')}:'
+      '${date.minute.toString().padLeft(2, '0')}';
+
+  String _categoryLabel(String category) => switch (category) {
+    'PRAZO' => 'Prazo',
+    'PROCESSO_SELETIVO' => 'Processo seletivo',
+    _ => 'Evento',
+  };
+
+  static const _monthNames = [
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
+  ];
+
+  static const _weekdayNames = [
+    'Segunda-feira',
+    'Terça-feira',
+    'Quarta-feira',
+    'Quinta-feira',
+    'Sexta-feira',
+    'Sábado',
+    'Domingo',
+  ];
+}
+
+class _EventMessage extends StatelessWidget {
+  const _EventMessage({required this.icon, required this.message, this.action});
+
+  final IconData icon;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _EventFilter(
-              showUpcoming: _showUpcoming,
-              onChanged: (value) => setState(() => _showUpcoming = value),
-            ),
-            const SizedBox(height: 20),
-            if (_showUpcoming) ...[
-              const _MonthTitle('Maio 2026'),
-              const SizedBox(height: 10),
-              const _EventCard(
-                day: '24',
-                month: 'MAI',
-                title: 'Open Day FATEC',
-                subtitle: 'Zona Sul',
-                details: 'Domingo • 14h00',
-                location: 'Auditório Principal',
-              ),
-              const _EventCard(
-                day: '03',
-                month: 'JUN',
-                title: 'Palestra Carreira em',
-                subtitle: 'Desenvolvimento Mobile',
-                details: 'Quarta • 19h00',
-                location: 'Sala 1',
-              ),
-              const _EventCard(
-                day: '15',
-                month: 'JUN',
-                title: 'Workshop Flutter na',
-                subtitle: 'Prática',
-                details: 'Sábado • 14h00',
-                location: 'Sala 4 • Módulo 1',
-              ),
-              const SizedBox(height: 12),
-              const _MonthTitle('Junho 2026'),
-              const SizedBox(height: 10),
-              const _EventCard(
-                day: '07',
-                month: 'JUN',
-                title: 'Semana de Tecnologia',
-                subtitle: 'FATEC ZS',
-                details: 'Terça • 9h00',
-                location: 'Módulo 1',
-              ),
-            ] else ...[
-              const _MonthTitle('Eventos passados'),
-              const SizedBox(height: 10),
-              const _EventCard(
-                day: '18',
-                month: 'ABR',
-                title: 'Workshop de UX',
-                subtitle: 'FATEC Zona Sul',
-                details: 'Sábado • 13h00',
-                location: 'Lab. 2',
-              ),
-            ],
+            Icon(icon, size: 42, color: const Color(0xFFC52F3D)),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center),
+            ?action,
           ],
         ),
       ),

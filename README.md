@@ -212,6 +212,16 @@ flutter run -d windows --dart-define=API_BASE_URL=http://127.0.0.1:8000
 flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
+As telas **Cursos** e **Eventos** usam os endpoints públicos `GET /course/curriculum` e `GET /events`. A matriz curricular é servida pelo backend; a agenda retorna uma lista vazia até que eventos reais sejam cadastrados. Para executá-las, inicie o backend e o app com `API_BASE_URL` apontando para a API:
+
+```powershell
+cd app/dsm_conecta
+flutter run -d web-server --web-port 8080 `
+  --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+Abra `http://localhost:8080` e selecione **Cursos** ou **Eventos**. No navegador, a API permite origens localhost em portas de desenvolvimento; para outros endereços, configure `CORS_ALLOWED_ORIGINS`. No emulador Android, use `API_BASE_URL=http://10.0.2.2:8000`; em dispositivo físico, use o IP da máquina que executa a API.
+
 Para uma implantação acessível pela rede, substitua `127.0.0.1` pelo endereço HTTPS da API. O token deve ser informado manualmente na tela e não é persistido pelo aplicativo.
 
 ### Publicar telemetria pelo aplicativo
