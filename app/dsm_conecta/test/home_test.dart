@@ -145,7 +145,9 @@ void main() {
     await _tocar(tester, engrenagem);
     await _tocar(
       tester,
-      find.text('Li e compreendi quais dados poderão ser coletados.'),
+      find.text(
+        'Autorizo o registro da sessão e o envio dos sensores descritos acima.',
+      ),
     );
     await _tocar(
       tester,
