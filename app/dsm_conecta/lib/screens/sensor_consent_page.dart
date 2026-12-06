@@ -7,13 +7,17 @@ class SensorConsentPage extends StatefulWidget {
   const SensorConsentPage({
     super.key,
     required this.onConsentChanged,
+    this.onOpenDashboard,
     this.latestReading,
     this.sensorError,
+    this.telemetryError,
   });
 
   final Future<void> Function(bool) onConsentChanged;
+  final VoidCallback? onOpenDashboard;
   final DeviceSensorReading? latestReading;
   final String? sensorError;
+  final String? telemetryError;
 
   @override
   State<SensorConsentPage> createState() => _SensorConsentPageState();
@@ -54,7 +58,17 @@ class _SensorConsentPageState extends State<SensorConsentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Uso dos sensores')),
+      appBar: AppBar(
+        title: const Text('Uso dos sensores'),
+        actions: [
+          if (widget.onOpenDashboard != null)
+            IconButton(
+              tooltip: 'Abrir painel de análises',
+              onPressed: widget.onOpenDashboard,
+              icon: const Icon(Icons.analytics_outlined),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
@@ -94,8 +108,11 @@ class _SensorConsentPageState extends State<SensorConsentPage> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'A coleta só será iniciada após sua autorização. '
-              'Você pode revogar o consentimento a qualquer momento.',
+              'Ao autorizar, a plataforma e os horários de início e fim da '
+              'sessão serão registrados. Com o consentimento, localização '
+              'aproximada, luminosidade e movimento serão enviados à API e '
+              'armazenados no banco no máximo uma vez por minuto. Você pode '
+              'revogar o envio dos sensores a qualquer momento.',
             ),
             const SizedBox(height: 12),
             CheckboxListTile(
@@ -107,7 +124,8 @@ class _SensorConsentPageState extends State<SensorConsentPage> {
                       setState(() => _hasReadTerms = value ?? false);
                     },
               title: const Text(
-                'Li e compreendi quais dados poderão ser coletados.',
+                'Autorizo o registro da sessão e o envio dos sensores '
+                'descritos acima.',
               ),
               controlAffinity: ListTileControlAffinity.leading,
             ),
@@ -146,6 +164,11 @@ class _SensorConsentPageState extends State<SensorConsentPage> {
             if (_consentError != null)
               Text(
                 'Consentimento não aplicado: $_consentError',
+                style: TextStyle(color: Colors.red.shade700),
+              ),
+            if (widget.telemetryError != null)
+              Text(
+                'Falha ao enviar os dados para a API: ${widget.telemetryError}',
                 style: TextStyle(color: Colors.red.shade700),
               ),
             if (_consentGiven && widget.latestReading != null)
