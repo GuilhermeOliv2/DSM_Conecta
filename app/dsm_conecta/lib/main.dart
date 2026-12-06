@@ -6,10 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'models/device_sensor_reading.dart';
 import 'screens/admin_login_dialog.dart';
 import 'screens/analytics_dashboard_page.dart';
-import 'screens/sensor_consent_page.dart';
-import 'services/dsm_api_client.dart';
 import 'screens/home/home_shell.dart';
 import 'screens/sensor_consent_page.dart';
+import 'services/dsm_api_client.dart';
 import 'services/conteudo_service.dart';
 import 'services/device_sensor_service.dart';
 import 'theme/tema.dart';
@@ -19,10 +18,16 @@ void main() {
 }
 
 class DsmConectaApp extends StatefulWidget {
-  const DsmConectaApp({super.key, this.onConsentChanged, this.apiClient});
+  const DsmConectaApp({
+    super.key,
+    this.onConsentChanged,
+    this.apiClient,
+    this.conteudoService,
+  });
 
   final Future<void> Function(bool)? onConsentChanged;
   final DsmApiClient? apiClient;
+  final ConteudoService? conteudoService;
 
   @override
   State<DsmConectaApp> createState() => _DsmConectaAppState();
@@ -31,28 +36,21 @@ class DsmConectaApp extends StatefulWidget {
 class _DsmConectaAppState extends State<DsmConectaApp> {
   late final DeviceSensorService _sensorService;
   late final DsmApiClient _apiClient;
-  DeviceSensorReading? _latestReading;
-  String? _sensorError;
-  String? _telemetryError;
   Future<AppSession>? _sessionFuture;
   AppSession? _appSession;
   DateTime? _lastSensorUpload;
   late final ConteudoService _conteudoService;
   final _latestReading = ValueNotifier<DeviceSensorReading?>(null);
   final _sensorError = ValueNotifier<String?>(null);
+  final _telemetryError = ValueNotifier<String?>(null);
   bool _consentGiven = false;
 
   @override
   void initState() {
     super.initState();
     _apiClient = widget.apiClient ?? DsmApiClient();
-    _sensorService = DeviceSensorService(onReading: _handleSensorReading);
     _conteudoService = widget.conteudoService ?? ConteudoService();
-    _sensorService = DeviceSensorService(
-      onReading: (reading) {
-        if (mounted) _latestReading.value = reading;
-      },
-    );
+    _sensorService = DeviceSensorService(onReading: _handleSensorReading);
   }
 
   @override
@@ -64,10 +62,16 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     } else {
       unawaited(endingSession);
     }
+    _latestReading.dispose();
+    _sensorError.dispose();
+    _telemetryError.dispose();
     super.dispose();
   }
 
-  Future<void> _openAdminDashboard(BuildContext context) async {
+  Future<void> _openAdminDashboard(
+    BuildContext context, {
+    VoidCallback? onOpenPrivacy,
+  }) async {
     final accessToken = await showDialog<String>(
       context: context,
       builder: (_) => AdminLoginDialog(apiClient: _apiClient),
@@ -79,6 +83,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
         builder: (_) => AnalyticsDashboardPage(
           apiClient: _apiClient,
           accessToken: accessToken,
+          onOpenPrivacy: onOpenPrivacy,
         ),
       ),
     );
@@ -90,48 +95,43 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
       try {
         await _endAppSession(revokeConsent: true);
         if (mounted) {
-          setState(() {
-            _sensorError = null;
-            _telemetryError = null;
-          });
+          _sensorError.value = null;
+          _telemetryError.value = null;
         }
       } on Exception catch (error) {
-        if (mounted) setState(() => _telemetryError = error.toString());
+        if (mounted) _telemetryError.value = error.toString();
         throw SensorAccessException(
           'Sensores parados localmente, mas não foi possível registrar '
           'a revogação no servidor: $error',
         );
       }
-      _sensorError.value = null;
       return;
     }
 
     try {
       final session = await _ensureAppSession();
+      if (!mounted) return;
       await _apiClient.recordSensorConsent(
         sessionToken: session.sessionToken,
         granted: true,
       );
+      if (!mounted) return;
       await _sensorService.start();
       if (mounted) {
-        setState(() {
-          _sensorError = null;
-          _telemetryError = null;
-        });
+        _sensorError.value = null;
+        _telemetryError.value = null;
+      } else {
+        await _sensorService.stop();
       }
     } on SensorAccessException catch (error) {
       await _sensorService.stop();
       await _endAppSession(revokeConsent: true);
-      if (mounted) setState(() => _sensorError = error.toString());
-      if (mounted) _sensorError.value = null;
-    } on SensorAccessException catch (error) {
-      await _sensorService.stop();
       if (mounted) _sensorError.value = error.toString();
       rethrow;
     } on Exception catch (error) {
       await _sensorService.stop();
       await _endAppSession(revokeConsent: true);
-      if (mounted) setState(() => _telemetryError = error.toString());
+      if (mounted) _telemetryError.value = error.toString();
       throw SensorAccessException(
         'Não foi possível registrar a sessão ou o consentimento na API: $error',
       );
@@ -186,7 +186,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
 
   void _handleSensorReading(DeviceSensorReading reading) {
     if (!mounted) return;
-    setState(() => _latestReading = reading);
+    _latestReading.value = reading;
 
     final session = _appSession;
     final now = DateTime.now();
@@ -222,9 +222,9 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
         accelerometerY: reading.accelerometerY,
         accelerometerZ: reading.accelerometerZ,
       );
-      if (mounted) setState(() => _telemetryError = null);
+      if (mounted) _telemetryError.value = null;
     } on Exception catch (error) {
-      if (mounted) setState(() => _telemetryError = error.toString());
+      if (mounted) _telemetryError.value = error.toString();
     }
   }
 
@@ -254,12 +254,18 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ListenableBuilder(
-          listenable: Listenable.merge([_latestReading, _sensorError]),
-          builder: (_, _) => SensorConsentPage(
+          listenable: Listenable.merge([
+            _latestReading,
+            _sensorError,
+            _telemetryError,
+          ]),
+          builder: (context, _) => SensorConsentPage(
             initialConsent: _consentGiven,
             onConsentChanged: _changeConsent,
+            onOpenDashboard: () => _openAdminDashboard(context),
             latestReading: _latestReading.value,
             sensorError: _sensorError.value,
+            telemetryError: _telemetryError.value,
           ),
         ),
       ),
@@ -273,13 +279,12 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),
-      home: Builder(
-        builder: (context) => SensorConsentPage(
-          onConsentChanged: widget.onConsentChanged ?? _handleConsentChanged,
-          latestReading: _latestReading,
-          sensorError: _sensorError,
-          telemetryError: _telemetryError,
-          onOpenDashboard: () => _openAdminDashboard(context),
+      home: HomeShell(
+        servico: _conteudoService,
+        onAbrirPrivacidade: _openPrivacy,
+        onOpenDashboard: (context) => _openAdminDashboard(
+          context,
+          onOpenPrivacy: () => _openPrivacy(context),
         ),
       ),
     );

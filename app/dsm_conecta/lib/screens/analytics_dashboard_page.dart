@@ -12,10 +12,12 @@ class AnalyticsDashboardPage extends StatelessWidget {
     super.key,
     required this.apiClient,
     required this.accessToken,
+    this.onOpenPrivacy,
   });
 
   final DsmApiClient apiClient;
   final String accessToken;
+  final VoidCallback? onOpenPrivacy;
 
   static const _red = Color(0xFFB10000);
   static const _darkRed = Color(0xFF77040B);
@@ -175,9 +177,10 @@ class AnalyticsDashboardPage extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.sensors_outlined),
               title: const Text('Uso dos sensores'),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(sheetContext);
-                Navigator.maybePop(context);
+                await Navigator.maybePop(context);
+                onOpenPrivacy?.call();
               },
             ),
           ],

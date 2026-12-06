@@ -18,10 +18,12 @@ class HomeShell extends StatefulWidget {
     super.key,
     required this.servico,
     required this.onAbrirPrivacidade,
+    required this.onOpenDashboard,
   });
 
   final ConteudoService servico;
   final void Function(BuildContext) onAbrirPrivacidade;
+  final void Function(BuildContext) onOpenDashboard;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -60,6 +62,11 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Abrir painel de análises',
+            icon: const Icon(Icons.analytics_outlined),
+            onPressed: () => widget.onOpenDashboard(context),
+          ),
           IconButton(
             tooltip: 'Privacidade e sensores',
             icon: const Icon(Icons.settings_outlined),
