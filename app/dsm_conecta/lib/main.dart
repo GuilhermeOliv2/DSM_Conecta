@@ -1,17 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'models/device_sensor_reading.dart';
+import 'screens/home/home_shell.dart';
 import 'screens/sensor_consent_page.dart';
+import 'services/conteudo_service.dart';
 import 'services/device_sensor_service.dart';
+import 'theme/tema.dart';
 
 void main() {
   runApp(const DsmConectaApp());
 }
 
 class DsmConectaApp extends StatefulWidget {
-  const DsmConectaApp({super.key, this.onConsentChanged});
+  const DsmConectaApp({super.key, this.onConsentChanged, this.conteudoService});
 
   final Future<void> Function(bool)? onConsentChanged;
+  final ConteudoService? conteudoService;
 
   @override
   State<DsmConectaApp> createState() => _DsmConectaAppState();
@@ -19,19 +23,18 @@ class DsmConectaApp extends StatefulWidget {
 
 class _DsmConectaAppState extends State<DsmConectaApp> {
   late final DeviceSensorService _sensorService;
-  DeviceSensorReading? _latestReading;
-  String? _sensorError;
+  late final ConteudoService _conteudoService;
+  final _latestReading = ValueNotifier<DeviceSensorReading?>(null);
+  final _sensorError = ValueNotifier<String?>(null);
+  bool _consentGiven = false;
 
   @override
   void initState() {
     super.initState();
+    _conteudoService = widget.conteudoService ?? ConteudoService();
     _sensorService = DeviceSensorService(
       onReading: (reading) {
-        if (mounted) {
-          setState(() {
-            _latestReading = reading;
-          });
-        }
+        if (mounted) _latestReading.value = reading;
       },
     );
   }
@@ -45,31 +48,54 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   Future<void> _handleConsentChanged(bool consentGiven) async {
     if (!consentGiven) {
       await _sensorService.stop();
-      setState(() => _sensorError = null);
+      _sensorError.value = null;
       return;
     }
 
     try {
       await _sensorService.start();
-      if (mounted) setState(() => _sensorError = null);
+      if (mounted) _sensorError.value = null;
     } on SensorAccessException catch (error) {
       await _sensorService.stop();
-      if (mounted) setState(() => _sensorError = error.toString());
+      if (mounted) _sensorError.value = error.toString();
       rethrow;
     }
+  }
+
+  Future<void> _changeConsent(bool consentGiven) async {
+    try {
+      await (widget.onConsentChanged ?? _handleConsentChanged)(consentGiven);
+      _consentGiven = consentGiven;
+    } on SensorAccessException {
+      _consentGiven = false;
+      rethrow;
+    }
+  }
+
+  void _openPrivacy(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ListenableBuilder(
+          listenable: Listenable.merge([_latestReading, _sensorError]),
+          builder: (_, _) => SensorConsentPage(
+            initialConsent: _consentGiven,
+            onConsentChanged: _changeConsent,
+            latestReading: _latestReading.value,
+            sensorError: _sensorError.value,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'DSM Conecta',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-      ),
-      home: SensorConsentPage(
-        onConsentChanged: widget.onConsentChanged ?? _handleConsentChanged,
-        latestReading: _latestReading,
-        sensorError: _sensorError,
+      theme: temaDsm(),
+      home: HomeShell(
+        servico: _conteudoService,
+        onAbrirPrivacidade: _openPrivacy,
       ),
     );
   }
