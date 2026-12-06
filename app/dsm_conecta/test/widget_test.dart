@@ -8,6 +8,8 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(DsmConectaApp(onConsentChanged: (_) async {}));
+    await tester.tap(find.byTooltip('Privacidade e sensores'));
+    await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.text('Consentimento não concedido. Nenhum sensor será iniciado.'),
