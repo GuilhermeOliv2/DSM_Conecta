@@ -209,8 +209,10 @@ Ações pendentes
 
 **Ata 07**
 
-**Data:** 16/11/2026  
-**Local/Formato:** Reunião on-line - chamada  
+**Data:** 16/11/2026
+
+**Local/Formato:** Reunião on-line - chamada
+
 **Participantes:** Guilherme Vieira dos Reis de Oliveira, Henrique Conceição Brito, Lucas Machado de Alencar
 
 **Pauta:**
@@ -243,11 +245,11 @@ Ações pendentes
 **Ações pendentes, prazos e responsáveis:**
 
 - Adaptar o pull request de Guilherme à versão atualizada do modelo de banco de dados e verificar possíveis conflitos nos arquivos de dependências e documentação — **responsável:** Guilherme. **Prazo:**definido.
-- Conferir os checks do GitHub e a execução da suíte de testes, investigando os problemas relatados nos testes do Flutter — **responsável:** equipe. 
-- Desenvolver o motor de análise, contemplando janela deslizante, média móvel e detecção de desvios/anomalias, com testes utilizando dados controlados — **responsável:** Henrique. 
-- Desenvolver o canal de comunicação em tempo real, considerando a solução de chat geral discutida pela equipe — **responsável:** Guilherme. 
+- Conferir os checks do GitHub e a execução da suíte de testes, investigando os problemas relatados nos testes do Flutter — **responsável:** equipe.
+- Desenvolver o motor de análise, contemplando janela deslizante, média móvel e detecção de desvios/anomalias, com testes utilizando dados controlados — **responsável:** Henrique.
+- Desenvolver o canal de comunicação em tempo real, considerando a solução de chat geral discutida pela equipe — **responsável:** Guilherme.
 - Desenvolver a Interface de programação documentada e autenticada, com endpoints de conteúdo e de métricas — **responsável:** Lucas
-- Alinhar com Lucas a responsabilidade pela interface de programação e desenvolver os endpoints de conteúdo e métricas, com documentação e autenticação — **responsável:** Lucas, atribuição indicada na reunião e pendente de confirmação. 
+- Alinhar com Lucas a responsabilidade pela interface de programação e desenvolver os endpoints de conteúdo e métricas, com documentação e autenticação — **responsável:** Lucas, atribuição indicada na reunião e pendente de confirmação.
 - Consultar a documentação do projeto para confirmar o limite de latência exigido entre a publicação e a exibição dos eventos — **responsável:** equipe. Iteração 4.
 
 **Próxima reunião:**
