@@ -3,6 +3,7 @@ import logging
 import os
 import secrets
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -22,9 +23,35 @@ from psycopg.types.json import Jsonb
 
 from API.auth import issue_access_token, require_admin
 from API.charts import MetricChart, render_metric_chart
-from API.database import get_connection
+from API.database import create_schema, get_connection
 
 logger = logging.getLogger(__name__)
+
+LOCAL_ORIGINS = r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+
+
+def configure_cors(application: FastAPI) -> None:
+    origins = [
+        item.strip()
+        for variable in ("API_CORS_ORIGINS", "CORS_ALLOWED_ORIGINS")
+        for item in os.getenv(variable, "").split(",")
+        if item.strip()
+    ]
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_origin_regex=LOCAL_ORIGINS,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    create_schema()
+    yield
+
+
 app = FastAPI(
     title="DSM Conecta API",
     description=(
@@ -32,20 +59,10 @@ app = FastAPI(
         "A documentação interativa está disponível em /docs."
     ),
     version="1.0.0",
+    lifespan=lifespan,
 )
 app_session_bearer = HTTPBearer(auto_error=False, scheme_name="AppSessionBearer")
-cors_origins = [
-    origin.strip()
-    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
-    if origin.strip()
-]
-if cors_origins:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cors_origins,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Authorization", "Content-Type"],
-    )
+configure_cors(app)
 
 
 class TokenRequest(BaseModel):

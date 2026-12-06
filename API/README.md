@@ -59,11 +59,9 @@ exclusivamente MQTT sobre WebSocket e não é o canal de métricas da API.
    docker compose up --build -d
    ```
 
-4. Aplique a migração de conteúdo:
-
-   ```powershell
-   Get-Content API/sql/001_content.sql | docker exec -i dsm_conecta_db psql -U <usuario> -d <banco>
-   ```
+4. Suba a API (ver "Executar localmente"). Ao iniciar, ela cria a tabela
+   `app_content` se ainda não existir. Se a API subir antes do banco,
+   reinicie a API.
 
 5. Confira `http://localhost:8000/health` e abra
    `http://localhost:8000/docs`.
@@ -124,6 +122,10 @@ Com Python instalado, a partir da raiz do repositório:
 python -m pip install -r API/requirements.txt
 python -m uvicorn API.main:app --env-file .env --host 127.0.0.1 --port 8000
 ```
+
+A versão web do app pode chamar a API a partir de `localhost` ou
+`127.0.0.1`, em qualquer porta. Para outros endereços, defina
+`API_CORS_ORIGINS` com as origens separadas por vírgula.
 
 O arquivo `.env` deve conter também `POSTGRES_HOST=127.0.0.1` e
 `POSTGRES_PORT=5432`. No Compose, o host do banco é `postgres`.

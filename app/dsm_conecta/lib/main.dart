@@ -6,19 +6,28 @@ import 'package:material_ui/material_ui.dart';
 import 'models/device_sensor_reading.dart';
 import 'screens/admin_login_dialog.dart';
 import 'screens/analytics_dashboard_page.dart';
+import 'screens/home/home_shell.dart';
 import 'screens/sensor_consent_page.dart';
-import 'services/dsm_api_client.dart';
+import 'services/conteudo_service.dart';
 import 'services/device_sensor_service.dart';
+import 'services/dsm_api_client.dart';
+import 'theme/tema.dart';
 
 void main() {
   runApp(const DsmConectaApp());
 }
 
 class DsmConectaApp extends StatefulWidget {
-  const DsmConectaApp({super.key, this.onConsentChanged, this.apiClient});
+  const DsmConectaApp({
+    super.key,
+    this.onConsentChanged,
+    this.apiClient,
+    this.conteudoService,
+  });
 
   final Future<void> Function(bool)? onConsentChanged;
   final DsmApiClient? apiClient;
+  final ConteudoService? conteudoService;
 
   @override
   State<DsmConectaApp> createState() => _DsmConectaAppState();
@@ -27,9 +36,11 @@ class DsmConectaApp extends StatefulWidget {
 class _DsmConectaAppState extends State<DsmConectaApp> {
   late final DeviceSensorService _sensorService;
   late final DsmApiClient _apiClient;
-  DeviceSensorReading? _latestReading;
-  String? _sensorError;
-  String? _telemetryError;
+  late final ConteudoService _conteudoService;
+  final _latestReading = ValueNotifier<DeviceSensorReading?>(null);
+  final _sensorError = ValueNotifier<String?>(null);
+  final _telemetryError = ValueNotifier<String?>(null);
+  bool _consentGiven = false;
   Future<AppSession>? _sessionFuture;
   AppSession? _appSession;
   DateTime? _lastSensorUpload;
@@ -38,6 +49,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   void initState() {
     super.initState();
     _apiClient = widget.apiClient ?? DsmApiClient();
+    _conteudoService = widget.conteudoService ?? ConteudoService();
     _sensorService = DeviceSensorService(onReading: _handleSensorReading);
   }
 
@@ -50,6 +62,9 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     } else {
       unawaited(endingSession);
     }
+    _latestReading.dispose();
+    _sensorError.dispose();
+    _telemetryError.dispose();
     super.dispose();
   }
 
@@ -76,13 +91,11 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
       try {
         await _endAppSession(revokeConsent: true);
         if (mounted) {
-          setState(() {
-            _sensorError = null;
-            _telemetryError = null;
-          });
+          _sensorError.value = null;
+          _telemetryError.value = null;
         }
       } on Exception catch (error) {
-        if (mounted) setState(() => _telemetryError = error.toString());
+        if (mounted) _telemetryError.value = error.toString();
         throw SensorAccessException(
           'Sensores parados localmente, mas não foi possível registrar '
           'a revogação no servidor: $error',
@@ -99,23 +112,31 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
       );
       await _sensorService.start();
       if (mounted) {
-        setState(() {
-          _sensorError = null;
-          _telemetryError = null;
-        });
+        _sensorError.value = null;
+        _telemetryError.value = null;
       }
     } on SensorAccessException catch (error) {
       await _sensorService.stop();
       await _endAppSession(revokeConsent: true);
-      if (mounted) setState(() => _sensorError = error.toString());
+      if (mounted) _sensorError.value = error.toString();
       rethrow;
     } on Exception catch (error) {
       await _sensorService.stop();
       await _endAppSession(revokeConsent: true);
-      if (mounted) setState(() => _telemetryError = error.toString());
+      if (mounted) _telemetryError.value = error.toString();
       throw SensorAccessException(
         'Não foi possível registrar a sessão ou o consentimento na API: $error',
       );
+    }
+  }
+
+  Future<void> _changeConsent(bool consentGiven) async {
+    try {
+      await (widget.onConsentChanged ?? _handleConsentChanged)(consentGiven);
+      _consentGiven = consentGiven;
+    } on SensorAccessException {
+      _consentGiven = false;
+      rethrow;
     }
   }
 
@@ -167,7 +188,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
 
   void _handleSensorReading(DeviceSensorReading reading) {
     if (!mounted) return;
-    setState(() => _latestReading = reading);
+    _latestReading.value = reading;
 
     final session = _appSession;
     final now = DateTime.now();
@@ -203,9 +224,9 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
         accelerometerY: reading.accelerometerY,
         accelerometerZ: reading.accelerometerZ,
       );
-      if (mounted) setState(() => _telemetryError = null);
+      if (mounted) _telemetryError.value = null;
     } on Exception catch (error) {
-      if (mounted) setState(() => _telemetryError = error.toString());
+      if (mounted) _telemetryError.value = error.toString();
     }
   }
 
@@ -221,21 +242,36 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     };
   }
 
+  void _openPrivacy(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ListenableBuilder(
+          listenable: Listenable.merge([
+            _latestReading,
+            _sensorError,
+            _telemetryError,
+          ]),
+          builder: (_, _) => SensorConsentPage(
+            initialConsent: _consentGiven,
+            onConsentChanged: _changeConsent,
+            latestReading: _latestReading.value,
+            sensorError: _sensorError.value,
+            telemetryError: _telemetryError.value,
+            onOpenDashboard: () => _openAdminDashboard(context),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'DSM Conecta',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-      ),
-      home: Builder(
-        builder: (context) => SensorConsentPage(
-          onConsentChanged: widget.onConsentChanged ?? _handleConsentChanged,
-          latestReading: _latestReading,
-          sensorError: _sensorError,
-          telemetryError: _telemetryError,
-          onOpenDashboard: () => _openAdminDashboard(context),
-        ),
+      theme: temaDsm(),
+      home: HomeShell(
+        servico: _conteudoService,
+        onAbrirPrivacidade: _openPrivacy,
       ),
     );
   }
