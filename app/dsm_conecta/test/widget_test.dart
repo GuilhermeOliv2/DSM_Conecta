@@ -142,6 +142,8 @@ void main() {
       DsmConectaApp(onConsentChanged: (_) async {}, apiClient: apiClient),
     );
 
+    await tester.tap(find.byTooltip('Privacidade e sensores'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir painel de análises'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('admin-username')), 'admin');
@@ -204,6 +206,8 @@ void main() {
       DsmConectaApp(onConsentChanged: (_) async {}, apiClient: apiClient),
     );
 
+    await tester.tap(find.byTooltip('Privacidade e sensores'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir painel de análises'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('admin-username')), 'admin');
