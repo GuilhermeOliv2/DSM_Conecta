@@ -11,7 +11,6 @@ import 'screens/sensor_consent_page.dart';
 import 'services/dsm_api_client.dart';
 import 'services/conteudo_service.dart';
 import 'services/device_sensor_service.dart';
-import 'theme/tema.dart';
 
 void main() {
   runApp(const DsmConectaApp());
