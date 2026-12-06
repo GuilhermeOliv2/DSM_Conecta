@@ -143,12 +143,16 @@ void main() {
     final engrenagem = find.byTooltip('Privacidade e sensores');
 
     await _tocar(tester, engrenagem);
-    await _tocar(
-      tester,
-      find.text(
-        'Autorizo o registro da sessão e o envio dos sensores descritos acima.',
-      ),
+    final autorizacao = find.text(
+      'Autorizo o registro da sessão e o envio dos sensores descritos acima.',
     );
+    await tester.scrollUntilVisible(
+      autorizacao,
+      200,
+      scrollable: find.byType(Scrollable),
+    );
+    await tester.tap(autorizacao);
+    await tester.pumpAndSettle();
     await _tocar(
       tester,
       find.widgetWithText(FilledButton, 'Autorizar uso dos sensores'),
