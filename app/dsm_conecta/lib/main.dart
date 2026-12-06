@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'models/device_sensor_reading.dart';
 import 'screens/sensor_consent_page.dart';
 import 'screens/dashboard_metrics_page.dart';
+import 'screens/events_page.dart';
+import 'screens/courses_page.dart';
 import 'services/device_sensor_service.dart';
 import 'services/telemetry_service.dart';
 
@@ -144,14 +146,26 @@ class _MainNavigationState extends State<_MainNavigation> {
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: [widget.sensorPage, const DashboardMetricsPage()],
+        children: [
+          widget.sensorPage,
+          const DashboardMetricsPage(),
+          const CoursesPage(),
+          const EventsPage(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
           if (index == _currentIndex) return;
           setState(() => _currentIndex = index);
-          unawaited(widget.onNavigation(index == 0 ? 'sensores' : 'painel'));
+          unawaited(
+            widget.onNavigation(switch (index) {
+              0 => 'sensores',
+              1 => 'painel',
+              2 => 'cursos',
+              _ => 'eventos',
+            }),
+          );
         },
         destinations: const [
           NavigationDestination(
@@ -161,6 +175,16 @@ class _MainNavigationState extends State<_MainNavigation> {
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
             label: 'Painel',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book),
+            label: 'Cursos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month),
+            label: 'Eventos',
           ),
         ],
       ),

@@ -5,7 +5,7 @@ import 'package:dsm_conecta/main.dart';
 import 'package:dsm_conecta/services/telemetry_service.dart';
 
 void main() {
-  testWidgets('painel administrativo oferece acesso por token', (
+  testWidgets('cursos apresenta lista de disciplinas DSM', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -17,12 +17,35 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Painel'));
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Cursos'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Painel de métricas'), findsOneWidget);
-    expect(find.text('Token administrativo'), findsOneWidget);
-    expect(find.text('Janela'), findsOneWidget);
+    expect(find.text('Disciplinas DSM'), findsOneWidget);
+    expect(find.text('Desenvolvimento Web I'), findsWidgets);
+    expect(find.textContaining('Quantidade de aulas:'), findsWidgets);
+    expect(find.textContaining('Modalidade:'), findsWidgets);
+  });
+
+  testWidgets('eventos apresenta filtros e agenda mensal', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      DsmConectaApp(
+        onConsentChanged: (_) async {},
+        telemetryService: TelemetryService(
+          transport: _TestTelemetryTransport(),
+        ),
+      ),
+    );
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Eventos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Eventos'), findsWidgets);
+    expect(find.text('Próximos'), findsOneWidget);
+    expect(find.text('Passados'), findsOneWidget);
+    expect(find.text('Maio 2026'), findsOneWidget);
+    expect(find.text('Open Day FATEC'), findsOneWidget);
   });
 
   testWidgets('requires explicit consent before enabling sensors', (
