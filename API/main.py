@@ -2,6 +2,7 @@ import hmac
 import logging
 import os
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 import psycopg
@@ -13,12 +14,34 @@ from fastapi import (
     Response,
     status,
 )
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 from API.auth import issue_access_token, require_admin
-from API.database import get_connection
+from API.database import create_schema, get_connection
 
 logger = logging.getLogger(__name__)
+
+LOCAL_ORIGINS = r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+
+
+def configure_cors(application: FastAPI) -> None:
+    origins = os.getenv("API_CORS_ORIGINS", "")
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=[item.strip() for item in origins.split(",") if item.strip()],
+        allow_origin_regex=LOCAL_ORIGINS,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    create_schema()
+    yield
+
+
 app = FastAPI(
     title="DSM Conecta API",
     description=(
@@ -26,7 +49,9 @@ app = FastAPI(
         "A documentação interativa está disponível em /docs."
     ),
     version="1.0.0",
+    lifespan=lifespan,
 )
+configure_cors(app)
 
 
 class TokenRequest(BaseModel):
