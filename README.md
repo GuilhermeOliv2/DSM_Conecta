@@ -259,6 +259,42 @@ Como funciona por dentro:
 - Se a fila enche, o callback do MQTT fica esperando uma vaga e o cliente para de ler o broker. É a contrapressão (RNF09).
 - A confirmação (QoS 1) ao broker é dada quando a mensagem entra na fila, e não quando é gravada. Se o serviço for derrubado, as mensagens que estavam na fila se perdem.
 
+## Painel em tempo real
+
+A pasta `painel_tempo_real/` tem uma página que assina o WebSocket do
+Mosquitto (porta `9001`) e mostra, enquanto os eventos chegam, os visitantes
+ativos nos últimos 5 minutos, os registros de presença, o total de eventos, a
+contagem por categoria e origem e o atraso do último evento.
+
+Com o broker de pé, sirva a pasta e abra no navegador:
+
+```bash
+cd painel_tempo_real
+python -m http.server 8099
+```
+
+Abra `http://127.0.0.1:8099/index.html`, informe o usuário e a senha do
+`MQTT_USER` e `MQTT_PASSWORD` do `.env` e clique em Conectar. As credenciais
+ficam só na página e não são gravadas. Com o sensor publicando, os números
+mudam na hora. A página carrega a biblioteca MQTT da internet, então precisa
+de conexão.
+
+A lógica das contagens fica em `contagem.js` e tem testes, que rodam com
+Node 18 ou superior:
+
+```bash
+cd painel_tempo_real
+node --test
+```
+
+Para medir a latência entre publicar e receber por WebSocket (limite de 3
+segundos, RNF05), com `MQTT_USER` e `MQTT_PASSWORD` no ambiente:
+
+```bash
+cd backend
+python medicao_latencia.py 200
+```
+
 ## Estrutura do projeto
 
 ```
