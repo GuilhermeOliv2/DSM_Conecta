@@ -279,6 +279,57 @@ void main() {
     expect(find.text('Consentimento para coleta'), findsOneWidget);
   });
 
+  for (final (item, esperado) in const [
+    ('Cursos', 'Disciplinas DSM'),
+    ('Eventos', 'Próximos'),
+  ]) {
+    testWidgets('menu do painel abre a aba $item do app', (tester) async {
+      final apiClient = DsmApiClient(
+        baseUri: Uri.parse('https://api.example.test'),
+        client: MockClient((request) async {
+          if (request.url.path == '/api/v1/auth/token') {
+            return http.Response(
+              jsonEncode({'access_token': 't', 'expires_in': 900}),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response(
+            '{"detail":"indisponível"}',
+            503,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      await tester.pumpWidget(
+        DsmConectaApp(
+          onConsentChanged: (_) async {},
+          apiClient: apiClient,
+          catalogService: _catalogService(),
+          conteudoService: _conteudoService(),
+          telemetryService: TelemetryService(
+            transport: _TestTelemetryTransport(),
+          ),
+        ),
+      );
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Painel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Entrar no painel'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('admin-username')), 'a');
+      await tester.enterText(find.byKey(const Key('admin-password')), 'b');
+      await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Abrir menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, item));
+      await tester.pumpAndSettle();
+
+      expect(find.text(esperado), findsOneWidget);
+    });
+  }
+
   testWidgets('keeps the admin dashboard closed when login is rejected', (
     WidgetTester tester,
   ) async {
