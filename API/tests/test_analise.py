@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from ingestor.analise import gerar_metricas
+from API.analise import gerar_metricas
 
 
 AGORA = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)

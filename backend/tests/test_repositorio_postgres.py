@@ -4,8 +4,6 @@ from datetime import datetime, timezone
 
 from ingestor.repositorio_postgres import (
     SQL_INSERIR_EVENTO,
-    SQL_LISTAR_CONTEUDO,
-    SQL_LISTAR_DESDE,
     RepositorioPostgres,
     evento_para_linha,
 )
@@ -145,66 +143,3 @@ def test_insert_deixa_o_banco_barrar_a_repetida():
     assert "INSERT INTO TELEMETRY_EVENT" in sql
     assert "ON CONFLICT (EVENT_ID, OCCURRED_AT) DO NOTHING" in sql
     assert "RETURNING EVENT_ID" in sql
-
-
-def test_listar_desde_decodifica_payload_json():
-    instante = datetime(2026, 9, 25, 10, 0, tzinfo=timezone.utc)
-
-    class PoolConsulta:
-        async def fetch(self, sql, desde):
-            assert sql == SQL_LISTAR_DESDE
-            assert desde == instante
-            return [
-                {
-                    "event_id": "evt-1",
-                    "session_id": "sess-1",
-                    "category": "interacao",
-                    "origin": "app",
-                    "occurred_at": instante,
-                    "payload": '{"tela": "matriz"}',
-                }
-            ]
-
-    repo = RepositorioPostgres(PoolConsulta())
-
-    eventos = asyncio.run(repo.listar_desde(instante))
-
-    assert eventos == [
-        {
-            "event_id": "evt-1",
-            "session_id": "sess-1",
-            "category": "interacao",
-            "origin": "app",
-            "timestamp": instante,
-            "payload": {"tela": "matriz"},
-        }
-    ]
-
-
-def test_listar_conteudo_devolve_registros_como_dicionarios():
-    class PoolConteudo:
-        async def fetch(self, sql):
-            assert sql == SQL_LISTAR_CONTEUDO
-            return [
-                {
-                    "id": "item-1",
-                    "title": "Conheça o curso",
-                    "description": "Descrição do curso.",
-                    "category": "curso",
-                    "image_url": None,
-                }
-            ]
-
-    repo = RepositorioPostgres(PoolConteudo())
-
-    itens = asyncio.run(repo.listar_conteudo())
-
-    assert itens == [
-        {
-            "id": "item-1",
-            "title": "Conheça o curso",
-            "description": "Descrição do curso.",
-            "category": "curso",
-            "image_url": None,
-        }
-    ]

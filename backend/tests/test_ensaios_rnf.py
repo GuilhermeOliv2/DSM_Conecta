@@ -1,4 +1,5 @@
 from ensaios_rnf import (
+    obter_token,
     aguardar_confirmacoes,
     carga_mqtt_atendeu_requisito,
     evento_visivel_no_resumo,
@@ -72,3 +73,31 @@ def test_pacote_de_conexao_do_ensaio_usa_mqtt_311_com_credenciais():
     assert pacote[0] == 0x10
     assert pacote[2:12] == b"\x00\x04MQTT\x04\xc2\x00\x78"
     assert b"\x00\x07cliente\x00\x07usuario\x00\x05senha" in pacote
+
+
+def test_obter_token_faz_login_na_api(monkeypatch):
+    chamadas = []
+
+    class Resposta:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def read(self):
+            return b'{"access_token": "jwt-de-teste"}'
+
+    def urlopen(requisicao, timeout):
+        chamadas.append(requisicao)
+        return Resposta()
+
+    monkeypatch.setattr("ensaios_rnf.urlopen", urlopen)
+
+    token = obter_token("http://api.teste", "coordenacao", "senha")
+
+    assert token == "jwt-de-teste"
+    assert chamadas[0].full_url == "http://api.teste/api/v1/auth/token"
+    assert chamadas[0].data == (
+        b'{"username": "coordenacao", "password": "senha"}'
+    )
