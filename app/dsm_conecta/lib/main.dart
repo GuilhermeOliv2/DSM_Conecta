@@ -49,9 +49,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     super.initState();
     _conteudoService = widget.conteudoService ?? ConteudoService();
     _apiClient = widget.apiClient ?? DsmApiClient();
-    _sensorService = DeviceSensorService(
-      onReading: _handleSensorReading,
-    );
+    _sensorService = DeviceSensorService(onReading: _handleSensorReading);
   }
 
   @override
