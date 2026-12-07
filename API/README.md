@@ -22,6 +22,8 @@ conteúdo.
 - Ranking autenticado de telas/conteúdos acessados em
   `/api/v1/metrics/content-ranking`, usando `payload.tela` dos eventos de
   interação e janela configurável.
+- Geração autenticada de imagens PNG para os gráficos de usuários ativos,
+  plataformas e presença em eventos em `/api/v1/metrics/charts/{chart}`.
 - Validação de entrada, respostas HTTP de autenticação/autorização e testes
   automatizados para saúde, OpenAPI, autenticação e consulta de conteúdo.
 - Migração SQL própria para a tabela `app_content`.
@@ -74,18 +76,43 @@ funcionem.
 | --- | --- | --- | --- |
 | `GET` | `/health` | público | Verifica se o processo HTTP está ativo. |
 | `POST` | `/api/v1/auth/token` | credenciais no corpo JSON | Emite um token Bearer administrativo. |
+| `POST` | `/api/v1/telemetry/session` | público | Cria sessão anônima com plataforma do dispositivo. |
+| `POST` | `/api/v1/telemetry/session/consent` | Bearer da sessão | Registra ou revoga consentimento dos sensores. |
+| `POST` | `/api/v1/telemetry/events/sensor` | Bearer da sessão + consentimento | Grava leitura autorizada com deduplicação. |
+| `POST` | `/api/v1/telemetry/session/end` | Bearer da sessão | Encerra sessão e revoga consentimento ativo. |
 | `GET` | `/api/v1/content` | público | Lista conteúdo publicado. |
 | `GET` | `/api/v1/content/{content_id}` | público | Consulta conteúdo publicado por UUID. |
 | `POST` | `/api/v1/admin/content` | Bearer | Cria conteúdo. |
 | `PUT` | `/api/v1/admin/content/{content_id}` | Bearer | Atualiza conteúdo. |
 | `DELETE` | `/api/v1/admin/content/{content_id}` | Bearer | Remove conteúdo. |
 | `GET` | `/api/v1/metrics/summary` | Bearer | Conta visitantes ativos e eventos por categoria. |
+| `GET` | `/api/v1/metrics/dashboard` | Bearer | Retorna indicadores, eventos recentes e telas mais acessadas do app. |
 | `GET` | `/api/v1/metrics/events-by-category` | Bearer | Retorna eventos agrupados por categoria. |
 | `GET` | `/api/v1/metrics/content-ranking` | Bearer | Ranqueia telas pela chave `payload.tela`. |
+| `GET` | `/api/v1/metrics/charts/{chart}` | Bearer | Gera PNGs a partir do banco: `active-users`, `platforms`, `event-presence` ou `sensor-readings`. |
 
-As rotas de métricas aceitam `window_minutes` (1 a 10080); o ranking também
-aceita `limit` (1 a 100). A autenticação usa `API_ADMIN_USERNAME`,
-`API_ADMIN_PASSWORD` e `JWT_SECRET` configurados no ambiente.
+As rotas `summary`, `events-by-category` e `content-ranking` aceitam
+`window_minutes` (1 a 10080); o ranking também aceita `limit` (1 a 100).
+`dashboard` e os gráficos aceitam `window_days` (1 a 90), padrão de 30 dias.
+A autenticação usa `API_ADMIN_USERNAME`, `API_ADMIN_PASSWORD` e `JWT_SECRET`
+configurados no ambiente.
+
+Os indicadores e gráficos são calculados a partir de `visitor_session` e
+`telemetry_event`; os eventos são filtrados para `origin = 'app'`. Quando não
+há registros, a API retorna zero ou lista vazia e os gráficos indicam ausência
+de dados, sem usar valores demonstrativos. A plataforma vem de
+`visitor_session.platform`.
+
+O Flutter cria uma sessão ao autorizar os sensores e envia leituras consentidas
+diretamente à API no máximo uma vez por minuto. A sessão expira após dois
+minutos sem leituras e é encerrada ao revogar o consentimento ou sair do app.
+As leituras incluem localização aproximada, luminosidade e acelerômetro,
+vinculadas ao consentimento e sujeitas à retenção de 90 dias.
+
+Para permitir chamadas do Flutter Web, configure `CORS_ALLOWED_ORIGINS` com
+uma lista separada por vírgulas contendo as origens exatas da aplicação, por
+exemplo `http://localhost:5000`. Sem essa variável, CORS permanece desabilitado.
+Não use `*` em produção. Clientes Android e iOS não dependem de CORS.
 
 ## Executar localmente
 
@@ -97,11 +124,16 @@ python -m uvicorn API.main:app --env-file .env --host 127.0.0.1 --port 8000
 ```
 
 A versão web do app pode chamar a API a partir de `localhost` ou
-`127.0.0.1`, em qualquer porta. Para outros endereços, defina
-`API_CORS_ORIGINS` com as origens separadas por vírgula.
+`127.0.0.1` quando a origem exata, incluindo a porta, estiver listada em
+`CORS_ALLOWED_ORIGINS`.
 
 O arquivo `.env` deve conter também `POSTGRES_HOST=127.0.0.1` e
 `POSTGRES_PORT=5432`. No Compose, o host do banco é `postgres`.
+
+Configure o endereço da API no app com
+`--dart-define=API_BASE_URL=https://api.exemplo.com`. Para um emulador Android
+com API local, use `http://10.0.2.2:8000`; em dispositivo físico, use o IP
+acessível da máquina que hospeda a API. Em produção, use HTTPS.
 
 ## Obter token
 
@@ -124,10 +156,7 @@ Authorization: Bearer <access_token>
 1. **WebSocket de métricas:** implementar canal autenticado e publicação
    orientada a eventos. A API REST atual não recebe notificações em tempo real
    do ingestor.
-2. **Integração da ingestão:** persistir mensagens validadas pelo consumidor
-   MQTT em `telemetry_event` e `telemetry_event_dedup`. A API de métricas
-   depende dessas gravações.
-3. **Métricas RF19–RF22 completas:** definir no contrato de evento o identificador
+2. **Métricas RF19–RF22 completas:** definir no contrato de evento o identificador
    de evento de presença e o formato do resultado do quiz; implementar totais
    por evento, distribuição do quiz e detecção estatística de alertas.
 4. **Gestão de conteúdo vinculada ao painel:** definir perfis administrativos,

@@ -39,6 +39,7 @@ dependencies:
   sensors_plus: ^7.1.1
 
   material_ui: any
+  flutter_svg: ^2.5.1
   http: ^1.6.0
   mqtt_client: ^10.14.0
 dev_dependencies:
@@ -64,7 +65,8 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/chamada.png
+    - assets/images/
+    - assets/icons/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

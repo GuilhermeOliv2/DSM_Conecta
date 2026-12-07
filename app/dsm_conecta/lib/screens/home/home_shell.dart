@@ -27,12 +27,14 @@ class HomeShell extends StatefulWidget {
     required this.catalogService,
     required this.onAbrirPrivacidade,
     required this.onNavigation,
+    this.onAbrirPainel,
   });
 
   final ConteudoService servico;
   final CatalogService catalogService;
   final void Function(BuildContext) onAbrirPrivacidade;
   final Future<void> Function(String) onNavigation;
+  final void Function(BuildContext)? onAbrirPainel;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -95,6 +97,12 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ),
               actions: [
+                if (widget.onAbrirPainel != null)
+                  IconButton(
+                    tooltip: 'Abrir painel de análises',
+                    icon: const Icon(Icons.analytics_outlined),
+                    onPressed: () => widget.onAbrirPainel!(context),
+                  ),
                 IconButton(
                   tooltip: 'Privacidade e sensores',
                   icon: const Icon(Icons.settings_outlined),

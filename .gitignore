@@ -73,3 +73,9 @@ htmlcov/
 # Logs e arquivos temporários
 *.log
 *.swp
+
+temp_exp/
+nw
+sla.csv
+
+**/Flutter/Generated.xcconfig

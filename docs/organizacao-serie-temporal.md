@@ -4,7 +4,7 @@
 
 Documentar a modelagem da camada de telemetria do DSM Conecta, com foco na iteração 3 do projeto: ingestão assíncrona, validação, deduplicação, persistência em banco temporal, particionamento, retenção e agregação.
 
-A proposta segue a regra de minimização de dados: do sensor do celular, somente latitude, longitude e precisão são armazenados; os demais sensores ficam no próprio dispositivo e não são gravados no banco.
+A telemetria de sensores do app exige consentimento explícito. Com autorização, localização aproximada, precisão, luminosidade e acelerômetro são enviados à API e gravados em `telemetry_event` no máximo uma vez por minuto. A sessão guarda plataforma e horários de início/fim; o token anônimo não identifica a pessoa.
 
 ---
 
@@ -15,12 +15,11 @@ flowchart LR
     A[Aplicativo / visitante] --> B[Consentimento de sensores]
     B --> C[Coleta no celular]
     C --> D{Dados do celular}
-    D -->|latitude, longitude, precisão| E[MQTT]
-    D -->|luminosidade, movimento, etc.| F[Permanece no celular]
+    D -->|leituras consentidas, no máximo 1/minuto| E[API autenticada por sessão]
+    E --> F[Base temporal]
 
     G[Totem simulado] --> H[MQTT]
-    E --> I[Validador e ingestão]
-    H --> I
+    H --> I[Validador e ingestão]
     I --> J[Deduplicação]
     J --> K[Base temporal]
     K --> L[Agregações horárias]
@@ -33,12 +32,13 @@ flowchart LR
 ### Fluxo principal
 
 1. O visitante autoriza o uso dos sensores.
-2. O aplicativo coleta apenas os dados necessários para presença/localização.
-3. O sensor simulado do totem publica contagens e eventos de presença.
-4. As mensagens são enviadas ao broker MQTT.
-5. O módulo de ingestão valida estrutura, categoria, origem, schema e timestamp.
-6. Mensagens duplicadas são ignoradas.
-7. O evento válido é escrito na base temporal.
+2. O aplicativo registra plataforma e sessão anônima.
+3. Leituras consentidas são enviadas diretamente à API no máximo uma vez por minuto.
+4. O sensor simulado do totem publica contagens e eventos de presença.
+5. As mensagens do totem são enviadas ao broker MQTT.
+6. O módulo de ingestão valida estrutura, categoria, origem, schema e timestamp.
+7. Mensagens duplicadas são ignoradas.
+8. Eventos válidos são escritos na base temporal.
 
 ---
 
@@ -46,24 +46,16 @@ flowchart LR
 
 ### Dados que entram no banco
 
-Para sensores do celular, persistimos somente:
+Para sensores do celular, com consentimento ativo, persistimos:
 
 - latitude
 - longitude
 - precisão (accuracy)
-
-Esses campos só devem ser gravados quando houver consentimento explícito do usuário e quando a coleta estiver vinculada à presença ou localização.
-
-### Dados que ficam no celular
-
-Os demais sensores não são enviados para o banco, por exemplo:
-
 - luminosidade
 - acelerômetro
-- movimento
-- outros dados do dispositivo que não tenham uso analítico direto
 
-Essa regra evita coleta excessiva e mantém o sistema alinhado à LGPD e ao princípio de minimização.
+O app limita o envio a uma leitura por minuto. A política da hypertable retém
+eventos por até 90 dias; credenciais e identificadores pessoais não são enviados.
 
 ---
 
