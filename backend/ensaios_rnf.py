@@ -11,6 +11,7 @@ from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
 from threading import local
 from urllib.parse import urlsplit, urlunsplit
+from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,6 +63,17 @@ def obter_configuracao_banco():
         "host": os.getenv("POSTGRES_HOST", "127.0.0.1"),
         "port": os.getenv("POSTGRES_PORT", "5432"),
     }
+
+
+def obter_token(url, usuario, senha):
+    requisicao = Request(
+        f"{url}/api/v1/auth/token",
+        data=json.dumps({"username": usuario, "password": senha}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urlopen(requisicao, timeout=5) as resposta:
+        return json.loads(resposta.read())["access_token"]
 
 
 def chamada_api(url, token):
@@ -124,7 +136,7 @@ def evento_visivel_no_resumo(resumo, tela):
 
 
 def ensaiar_api(url, token, requisicoes=100, concorrencia=10):
-    endpoint = f"{url}/api/v1/metrics/summary?window_minutes=5"
+    endpoint = f"{url}/api/v1/metrics/analysis?window_minutes=5"
     erros = []
 
     try:
@@ -218,7 +230,7 @@ def ensaiar_e2e(url, token, timeout=3):
         if observou_banco and not observou_api:
             try:
                 _, ultima_api, status = chamada_api(
-                    f"{url}/api/v1/metrics/summary?window_minutes=5",
+                    f"{url}/api/v1/metrics/analysis?window_minutes=5",
                     token,
                 )
                 observou_api = (
@@ -623,9 +635,13 @@ def main():
     )
     argumentos = parser.parse_args()
     carregar_env()
-    token = os.getenv("ADMIN_API_TOKEN")
-    if not token:
-        raise RuntimeError("Configure ADMIN_API_TOKEN no arquivo .env.")
+    usuario = os.getenv("API_ADMIN_USERNAME")
+    senha = os.getenv("API_ADMIN_PASSWORD")
+    if not usuario or not senha:
+        raise RuntimeError(
+            "Configure API_ADMIN_USERNAME e API_ADMIN_PASSWORD no arquivo .env."
+        )
+    token = obter_token(argumentos.url, usuario, senha)
 
     relatorio = {}
     if not argumentos.skip_api:
