@@ -61,15 +61,16 @@ Na primeira vez demora alguns minutos para baixar as imagens. Para conferir se d
 
 ### 5. Abrir o app
 
-A partir da raiz do projeto:
+Na raiz do projeto, cole o bloco inteiro:
 
 ```powershell
-cd app/dsm_conecta
-$cfg = Get-Content ..\..\.env -Raw | ConvertFrom-StringData
+$cfg = Get-Content .env -Raw | ConvertFrom-StringData
+Push-Location app/dsm_conecta
 flutter run -d chrome --dart-define=MQTT_USER=$($cfg.MQTT_USER) --dart-define=MQTT_PASSWORD=$($cfg.MQTT_PASSWORD)
+Pop-Location
 ```
 
-A segunda linha lê o usuário e a senha do broker do `.env`, para não precisar digitá-los. Para outras plataformas, troque `-d chrome`:
+A primeira linha lê o usuário e a senha do broker do `.env`, para não precisar digitá-los. Para fechar o app, aperte `q` no terminal; assim ele volta sozinho para a raiz do projeto. Para outras plataformas, troque `-d chrome`:
 
 - **Windows:** `-d windows`
 - **Emulador Android:** `-d emulator-5554` (veja o nome com `flutter devices`) e acrescente `--dart-define=API_BASE_URL=http://10.0.2.2:8000 --dart-define=MQTT_HOST=10.0.2.2`
@@ -100,7 +101,7 @@ A segunda linha lê o usuário e a senha do broker do `.env`, para não precisar
 
 ### Banco criado por uma versão antiga
 
-O Docker só cria as tabelas e os destaques de exemplo quando o banco é criado pela primeira vez. Se você já tinha rodado o projeto antes, aplique os scripts no banco existente, a partir da raiz do projeto, sem perder dados:
+O Docker só cria as tabelas e os destaques de exemplo quando o banco é criado pela primeira vez. Se você já tinha rodado o projeto antes, aplique os scripts no banco existente, sem perder dados. Os comandos precisam ser rodados na raiz do projeto; se o terminal estiver em `app/dsm_conecta`, volte antes com `cd ..\..`.
 
 ```powershell
 docker cp postgres/init/. dsm_conecta_db:/tmp/init
