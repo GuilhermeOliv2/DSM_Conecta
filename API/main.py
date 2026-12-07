@@ -206,7 +206,10 @@ def _database_unavailable(error: psycopg.errors.UndefinedTable) -> HTTPException
     logger.error("Tabela necessária para a API não existe: %s", error)
     return HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail="Estrutura do banco incompleta; aplique as migrações indicadas em API/README.md.",
+        detail=(
+            "Estrutura do banco incompleta; veja a seção "
+            "\"Banco criado por uma versão antiga\" no README.md."
+        ),
     )
 
 
