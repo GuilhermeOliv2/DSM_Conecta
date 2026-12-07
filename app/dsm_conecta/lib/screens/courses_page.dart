@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/course_curriculum.dart';
+import 'course_subject_detail_page.dart';
 import '../services/catalog_service.dart';
 
 class CoursesPage extends StatefulWidget {
@@ -132,6 +133,16 @@ class _CoursesPageState extends State<CoursesPage> {
                         _CourseCard(
                           subject: subject,
                           semester: semester.semester,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => CourseSubjectDetailPage(
+                                  subject: subject,
+                                  semester: semester.semester,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                     ],
                   ],
@@ -167,10 +178,15 @@ class _SemesterHeading extends StatelessWidget {
 }
 
 class _CourseCard extends StatelessWidget {
-  const _CourseCard({required this.subject, required this.semester});
+  const _CourseCard({
+    required this.subject,
+    required this.semester,
+    required this.onTap,
+  });
 
   final CourseSubject subject;
   final int semester;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -182,61 +198,66 @@ class _CourseCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(9),
         side: const BorderSide(color: Color(0xFFD8CFD0)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(7),
-        child: Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _CourseArtwork(
-                  icon: _iconForSubject(subject.name),
-                  label: subject.name,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      subject.name,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 13,
-                        height: 1.2,
-                        fontWeight: FontWeight.w800,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Padding(
+          padding: const EdgeInsets.all(7),
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _CourseArtwork(
+                    icon: _iconForSubject(subject.name),
+                    label: subject.name,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        subject.name,
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 13,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const Icon(Icons.chevron_right, color: Color(0xFF700B13)),
+                ],
+              ),
+              if (subject.description != null ||
+                  subject.workloadHours != null) ...[
+                const SizedBox(height: 7),
+                if (subject.description != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      subject.description!,
+                      style: const TextStyle(
+                        color: Color(0xFF555555),
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                if (subject.workloadHours != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${subject.workloadHours} horas • $semesterº semestre',
+                      style: const TextStyle(
+                        color: Color(0xFF555555),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
               ],
-            ),
-            if (subject.description != null ||
-                subject.workloadHours != null) ...[
-              const SizedBox(height: 7),
-              if (subject.description != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    subject.description!,
-                    style: const TextStyle(
-                      color: Color(0xFF555555),
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-              if (subject.workloadHours != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${subject.workloadHours} horas • $semesterº semestre',
-                    style: const TextStyle(
-                      color: Color(0xFF555555),
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
             ],
-          ],
+          ),
         ),
       ),
     );

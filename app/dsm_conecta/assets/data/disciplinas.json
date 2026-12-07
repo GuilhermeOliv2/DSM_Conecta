@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Algoritmos e Lógica de Programação",
+    "description": "Introduz a resolução estruturada de problemas e os fundamentos da programação. A disciplina desenvolve o raciocínio lógico necessário para transformar uma necessidade em uma sequência clara de instruções.",
+    "topics": ["Representação de algoritmos com pseudocódigo e fluxogramas", "Variáveis, tipos de dados, operadores e expressões", "Estruturas condicionais, repetição, funções e testes de soluções"]
+  },
+  {
+    "name": "Desenvolvimento Web I",
+    "description": "Apresenta os fundamentos da criação de páginas para a web, desde a estrutura do conteúdo até a apresentação visual e a interação básica com o usuário.",
+    "topics": ["Estruturação de páginas com HTML", "Estilização responsiva com CSS", "Fundamentos de JavaScript e interação no navegador"]
+  },
+  {
+    "name": "Design Digital",
+    "description": "Explora princípios visuais aplicados a produtos digitais. Os estudantes praticam como organizar elementos, cores e tipografia para comunicar ideias com clareza.",
+    "topics": ["Composição, contraste, cor e tipografia", "Criação e edição de elementos gráficos digitais", "Princípios visuais para interfaces e comunicação"]
+  },
+  {
+    "name": "Engenharia de Software I",
+    "description": "Apresenta conceitos e práticas para compreender, especificar e planejar sistemas de software, considerando as necessidades de pessoas e organizações.",
+    "topics": ["Levantamento e documentação de requisitos", "Modelagem de sistemas e processos de desenvolvimento", "Noções de arquitetura, manutenção e documentação de software"]
+  },
+  {
+    "name": "Modelagem de Banco de Dados",
+    "description": "Ensina a analisar informações de um domínio e representá-las em modelos de dados consistentes, preparando a estrutura que será implementada em um banco.",
+    "topics": ["Modelagem conceitual com entidades e relacionamentos", "Atributos, chaves e regras de integridade", "Transformação do modelo conceitual em modelo relacional"]
+  },
+  {
+    "name": "Sistemas Operacionais e Redes de Computadores",
+    "description": "Apresenta como sistemas operacionais gerenciam recursos computacionais e como dispositivos se comunicam por redes, fundamentos importantes para desenvolver e operar aplicações.",
+    "topics": ["Processos, memória, arquivos e permissões", "Conceitos de redes, endereçamento e protocolos", "Serviços de rede e comunicação entre sistemas"]
+  },
+  {
+    "name": "Banco de Dados – Relacional",
+    "description": "Aprofunda a construção e o uso de bancos relacionais para armazenar, consultar e manter informações de forma estruturada e confiável.",
+    "topics": ["Tabelas, relacionamentos, chaves e restrições", "Consultas e manipulação de dados com SQL", "Normalização, transações e integridade dos dados"]
+  },
+  {
+    "name": "Desenvolvimento Web II",
+    "description": "Amplia os conhecimentos de desenvolvimento web com aplicações mais dinâmicas, integração entre interface e serviços e organização de código no navegador.",
+    "topics": ["JavaScript moderno e programação assíncrona", "Consumo de APIs e tratamento de respostas", "Componentização, validação e boas práticas de interface"]
+  },
+  {
+    "name": "Engenharia de Software II",
+    "description": "Aprofunda práticas de construção e evolução de software, com foco em colaboração, qualidade técnica e manutenção de sistemas ao longo do tempo.",
+    "topics": ["Padrões de projeto e princípios de organização", "Controle de versão e colaboração em equipe", "Revisão de código, refatoração e documentação"]
+  },
+  {
+    "name": "Estrutura de Dados",
+    "description": "Estuda formas de organizar dados em memória e escolher operações adequadas para resolver problemas com eficiência.",
+    "topics": ["Listas, pilhas, filas e estruturas encadeadas", "Árvores, tabelas de dispersão e organização de coleções", "Análise básica de custo e escolha de estruturas"]
+  },
+  {
+    "name": "Matemática para Computação",
+    "description": "Reúne ferramentas matemáticas usadas para descrever problemas computacionais, analisar algoritmos e compreender fundamentos da área.",
+    "topics": ["Lógica proposicional e conjuntos", "Relações, funções e técnicas de contagem", "Raciocínio matemático aplicado a problemas de computação"]
+  },
+  {
+    "name": "Técnicas de Programação I",
+    "description": "Desenvolve a capacidade de escrever programas organizados e reutilizáveis, aplicando conceitos de programação estruturada e orientação a objetos.",
+    "topics": ["Modularização, funções e tratamento de dados", "Classes, objetos, atributos e métodos", "Depuração e construção incremental de programas"]
+  },
+  {
+    "name": "Álgebra Linear",
+    "description": "Apresenta conceitos de vetores e matrizes que apoiam aplicações em computação gráfica, análise de dados, inteligência artificial e modelagem.",
+    "topics": ["Vetores, matrizes e operações", "Sistemas lineares e métodos de resolução", "Transformações lineares e aplicações computacionais"]
+  },
+  {
+    "name": "Banco de Dados – Não Relacional",
+    "description": "Apresenta modelos não relacionais e seus usos em aplicações que trabalham com dados flexíveis, distribuídos ou de grande volume.",
+    "topics": ["Modelos de documentos, chave-valor e famílias de colunas", "Modelagem de dados para consultas e requisitos", "Noções de escalabilidade, consistência e distribuição"]
+  },
+  {
+    "name": "Desenvolvimento Web III",
+    "description": "Trabalha a construção de aplicações web completas, integrando interface, serviços e persistência de dados com atenção à organização e à experiência de uso.",
+    "topics": ["Integração entre front-end e back-end", "APIs, autenticação e persistência de dados", "Organização, segurança básica e publicação de aplicações"]
+  },
+  {
+    "name": "Gestão Ágil de Projetos de Software",
+    "description": "Apresenta métodos e práticas para planejar e acompanhar projetos de software de forma iterativa, colaborativa e orientada à entrega de valor.",
+    "topics": ["Princípios ágeis, Scrum e Kanban", "Priorização de requisitos e planejamento de iterações", "Acompanhamento de progresso, colaboração e melhoria contínua"]
+  },
+  {
+    "name": "Inglês I",
+    "description": "Desenvolve vocabulário e compreensão inicial em inglês, com situações e materiais relacionados ao cotidiano acadêmico e à tecnologia.",
+    "topics": ["Vocabulário básico e estruturas gramaticais introdutórias", "Leitura e compreensão de textos curtos", "Comunicação simples em situações acadêmicas e profissionais"]
+  },
+  {
+    "name": "Interação Humano Computador",
+    "description": "Estuda como pessoas interagem com sistemas digitais e como projetar interfaces acessíveis, compreensíveis e adequadas às necessidades dos usuários.",
+    "topics": ["Fatores humanos, acessibilidade e usabilidade", "Pesquisa com usuários e avaliação de interfaces", "Prototipação e princípios de interação"]
+  },
+  {
+    "name": "Técnicas de Programação II",
+    "description": "Aprofunda a programação orientada a objetos e técnicas de construção de aplicações, reforçando a qualidade, a reutilização e a manutenção do código.",
+    "topics": ["Abstração, herança, composição e polimorfismo", "Tratamento de erros e organização em camadas", "Testes e padrões de implementação"]
+  },
+  {
+    "name": "Estatística Aplicada",
+    "description": "Aplica métodos estatísticos para resumir dados, compreender variações e apoiar decisões em projetos de software e análise de informação.",
+    "topics": ["Estatística descritiva e visualização de dados", "Probabilidade e distribuições", "Amostragem, estimativas e interpretação de resultados"]
+  },
+  {
+    "name": "Experiência do Usuário (UX)",
+    "description": "Explora métodos para compreender necessidades, expectativas e dificuldades dos usuários e transformar esses aprendizados em experiências digitais melhores.",
+    "topics": ["Pesquisa, personas e jornadas de usuário", "Arquitetura da informação e prototipação", "Testes de usabilidade e avaliação da experiência"]
+  },
+  {
+    "name": "Inglês II",
+    "description": "Amplia a compreensão e a comunicação em inglês, com foco em leitura de conteúdos técnicos e participação em situações profissionais comuns.",
+    "topics": ["Leitura de textos técnicos de média complexidade", "Vocabulário de desenvolvimento e tecnologia", "Produção de mensagens e descrições profissionais"]
+  },
+  {
+    "name": "Integração e Entrega Contínua (CI/CD)",
+    "description": "Apresenta práticas para automatizar a integração, a verificação e a entrega de software, tornando as mudanças mais frequentes e confiáveis.",
+    "topics": ["Pipelines de integração e entrega contínuas", "Automação de builds e testes", "Versionamento, ambientes e estratégias de publicação"]
+  },
+  {
+    "name": "Internet das Coisas e Aplicações",
+    "description": "Introduz sistemas que conectam sensores, dispositivos e serviços, explorando o caminho dos dados desde a coleta até sua utilização em aplicações.",
+    "topics": ["Sensores, atuadores e dispositivos conectados", "Protocolos e comunicação entre dispositivos", "Coleta, processamento e visualização de dados de IoT"]
+  },
+  {
+    "name": "Laboratório de Desenvolvimento Web",
+    "description": "Consolida na prática o desenvolvimento web por meio da implementação de aplicações, integração de componentes e trabalho colaborativo.",
+    "topics": ["Planejamento e implementação de uma aplicação web", "Integração com APIs e banco de dados", "Testes, revisão e apresentação de um projeto funcional"]
+  },
+  {
+    "name": "Programação para Dispositivos Móveis I",
+    "description": "Apresenta os fundamentos de desenvolvimento para dispositivos móveis, incluindo interface, navegação e acesso a recursos do aparelho.",
+    "topics": ["Estrutura de aplicativos e ciclo de vida", "Construção de interfaces e navegação", "Uso responsável de recursos e sensores do dispositivo"]
+  },
+  {
+    "name": "Aprendizagem de Máquina",
+    "description": "Introduz métodos que permitem a sistemas identificar padrões em dados e produzir previsões ou classificações, incluindo etapas de preparação e avaliação.",
+    "topics": ["Preparação de dados e escolha de atributos", "Modelos introdutórios de classificação e regressão", "Treinamento, validação e avaliação de modelos"]
+  },
+  {
+    "name": "Computação em Nuvem I",
+    "description": "Apresenta os conceitos de computação em nuvem e a implantação de aplicações e serviços em infraestrutura acessível pela rede.",
+    "topics": ["Modelos de serviço e implantação em nuvem", "Máquinas virtuais, armazenamento e redes", "Implantação e monitoramento básico de aplicações"]
+  },
+  {
+    "name": "Fundamentos da Redação Técnica",
+    "description": "Desenvolve a escrita clara e objetiva de documentos usados em projetos de tecnologia, adequando linguagem, estrutura e nível de detalhe ao público.",
+    "topics": ["Organização e clareza de textos técnicos", "Relatórios, manuais e documentação de software", "Revisão, referências e comunicação profissional"]
+  },
+  {
+    "name": "Inglês III",
+    "description": "Aprofunda a leitura e a comunicação em inglês para contextos de tecnologia, estudo e trabalho, com maior autonomia na interpretação de materiais.",
+    "topics": ["Leitura crítica de documentação e artigos técnicos", "Discussão de problemas e soluções de tecnologia", "Apresentações e comunicação profissional"]
+  },
+  {
+    "name": "Laboratório de Desenvolvimento para Dispositivos Móveis",
+    "description": "Propõe a criação prática de aplicativos móveis, integrando interface, dados e funcionalidades do dispositivo em um projeto colaborativo.",
+    "topics": ["Planejamento e prototipação de aplicativo", "Integração com serviços e persistência de dados", "Testes em dispositivos e refinamento da experiência"]
+  },
+  {
+    "name": "Programação para Dispositivos Móveis II",
+    "description": "Aprofunda a construção de aplicativos móveis, trabalhando integração com serviços, persistência, recursos do dispositivo e qualidade da aplicação.",
+    "topics": ["Arquitetura e gerenciamento de estado em aplicativos", "Consumo de APIs e armazenamento local", "Testes, desempenho e publicação de aplicativos"]
+  },
+  {
+    "name": "Segurança no Desenvolvimento de Aplicações",
+    "description": "Apresenta práticas para identificar riscos e reduzir vulnerabilidades durante o desenvolvimento, protegendo dados e funcionalidades de aplicações.",
+    "topics": ["Princípios de segurança e modelagem de ameaças", "Validação de entradas, autenticação e autorização", "Proteção de dados, dependências e configuração segura"]
+  },
+  {
+    "name": "Computação em Nuvem II",
+    "description": "Aprofunda o uso de serviços em nuvem para executar aplicações escaláveis, observáveis e resilientes, considerando automação e operação.",
+    "topics": ["Arquiteturas distribuídas e serviços gerenciados", "Escalabilidade, disponibilidade e monitoramento", "Automação de infraestrutura e controle de custos"]
+  },
+  {
+    "name": "Ética Profissional e Patente",
+    "description": "Discute responsabilidades éticas e legais no trabalho em tecnologia, incluindo propriedade intelectual, inovação e impactos sociais de sistemas digitais.",
+    "topics": ["Ética, responsabilidade profissional e impactos sociais", "Propriedade intelectual, direitos autorais e patentes", "Privacidade, uso de dados e tomada de decisão responsável"]
+  },
+  {
+    "name": "Inglês IV",
+    "description": "Consolida competências de inglês para comunicação autônoma em contextos profissionais e acadêmicos, com ênfase em tecnologia e colaboração.",
+    "topics": ["Compreensão de materiais técnicos avançados", "Comunicação em reuniões e colaboração internacional", "Apresentação e defesa de propostas de tecnologia"]
+  },
+  {
+    "name": "Laboratório de Desenvolvimento Multiplataforma",
+    "description": "Integra os conhecimentos do curso em um projeto que atende diferentes plataformas, priorizando arquitetura, experiência consistente e entrega de software.",
+    "topics": ["Planejamento de solução multiplataforma", "Integração de interface, serviços e persistência", "Testes, publicação e apresentação do projeto"]
+  },
+  {
+    "name": "Mineração de Dados",
+    "description": "Explora técnicas para descobrir padrões e relações em conjuntos de dados, desde a preparação das informações até a interpretação dos resultados.",
+    "topics": ["Limpeza, transformação e exploração de dados", "Agrupamento, associação e descoberta de padrões", "Interpretação e comunicação de resultados de análise"]
+  },
+  {
+    "name": "Processamento de Linguagem Natural",
+    "description": "Apresenta métodos computacionais para analisar e trabalhar com linguagem humana em texto, base de aplicações como busca, classificação e assistentes.",
+    "topics": ["Preparação e representação de texto", "Classificação, extração de informação e análise de linguagem", "Avaliação de resultados e limitações de modelos de linguagem"]
+  },
+  {
+    "name": "Qualidade e Testes de Software",
+    "description": "Estuda como planejar e executar testes para verificar o comportamento do software, prevenir regressões e aumentar a confiança nas entregas.",
+    "topics": ["Estratégias e níveis de teste", "Testes automatizados e análise de falhas", "Qualidade, cobertura e integração dos testes ao desenvolvimento"]
+  }
+]

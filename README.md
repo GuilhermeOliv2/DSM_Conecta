@@ -215,7 +215,7 @@ cd app/dsm_conecta
 flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-As telas **Início**, **Cursos** e **Eventos** usam os endpoints públicos `GET /api/v1/content`, `GET /api/v1/course/curriculum` e `GET /api/v1/events`. Os destaques vêm da tabela `app_content`, criada pela API ao iniciar; a agenda retorna uma lista vazia até que eventos sejam cadastrados. No navegador, a API aceita `localhost` e `127.0.0.1` em qualquer porta; para outros endereços, configure `API_CORS_ORIGINS`. No emulador Android, use `API_BASE_URL=http://10.0.2.2:8000`.
+As telas **Início**, **Cursos** e **Eventos** usam os endpoints públicos `GET /api/v1/content`, `GET /api/v1/course/curriculum` e `GET /api/v1/events`. Os destaques vêm da tabela `app_content`, criada pela API ao iniciar; a agenda retorna uma lista vazia até que eventos sejam cadastrados. Na tela **Cursos**, toque em uma disciplina para ver sua descrição e os principais tópicos, mantidos em `app/dsm_conecta/assets/data/disciplinas.json`. No navegador, a API aceita `localhost` e `127.0.0.1` em qualquer porta; para outros endereços, configure `API_CORS_ORIGINS`. No emulador Android, use `API_BASE_URL=http://10.0.2.2:8000`.
 
 ### Publicar telemetria pelo aplicativo
 

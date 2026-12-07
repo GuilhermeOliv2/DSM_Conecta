@@ -133,6 +133,23 @@ void main() {
     expect(find.text('Algoritmos e Lógica de Programação'), findsOneWidget);
   });
 
+  testWidgets('tocar em uma disciplina abre sua tela de detalhes', (
+    tester,
+  ) async {
+    await _abrir(tester, _servico([]));
+    await _tocar(tester, find.widgetWithText(NavigationDestination, 'Cursos'));
+    await _tocar(tester, find.text('Algoritmos e Lógica de Programação'));
+
+    expect(find.text('Sobre a disciplina'), findsOneWidget);
+    expect(find.text('Sobre a matéria'), findsOneWidget);
+    expect(
+      find.textContaining('resolução estruturada de problemas'),
+      findsOneWidget,
+    );
+    expect(find.text('1º semestre'), findsOneWidget);
+    expect(find.textContaining('pseudocódigo e fluxogramas'), findsOneWidget);
+  });
+
   testWidgets('a aba Painel leva ao login administrativo', (tester) async {
     await _abrir(tester, _servico([]));
 
