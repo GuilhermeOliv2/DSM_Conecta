@@ -85,8 +85,9 @@ CREATE TABLE IF NOT EXISTS telemetry_event (
         )
     ),
 
-    -- Regra de minimização: no celular, somente latitude/longitude/precisão serão persistidos.
-    -- Outros sensores ficam no dispositivo e não entram no banco.
+    -- Leituras do app exigem consentimento e localização para validar a origem.
+    -- O cliente envia no máximo uma leitura por minuto; valores adicionais
+    -- autorizados de luminosidade e movimento ficam no payload JSONB.
     CONSTRAINT telemetry_event_sensor_location_ck CHECK (
         (category = 'sensor' AND origin = 'app'
          AND location_latitude IS NOT NULL
