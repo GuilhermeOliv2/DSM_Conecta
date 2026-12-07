@@ -1,4 +1,5 @@
 from ensaios_rnf import (
+    ensaiar_consulta_milhao,
     obter_token,
     aguardar_confirmacoes,
     carga_mqtt_atendeu_requisito,
@@ -101,3 +102,35 @@ def test_obter_token_faz_login_na_api(monkeypatch):
     assert chamadas[0].data == (
         b'{"username": "coordenacao", "password": "senha"}'
     )
+
+
+def test_ensaio_do_milhao_usa_a_analise_da_api(monkeypatch):
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def execute(self, *_):
+            pass
+
+        def fetchall(self):
+            return []
+
+    class Conexao(Cursor):
+        def cursor(self):
+            return Cursor()
+
+    class Psycopg2:
+        @staticmethod
+        def connect(**_):
+            return Conexao()
+
+    monkeypatch.setattr(
+        "ensaios_rnf.obter_configuracao_banco", lambda: (Psycopg2, {})
+    )
+
+    resultado = ensaiar_consulta_milhao()
+
+    assert resultado["rows_in_window"] == 0
