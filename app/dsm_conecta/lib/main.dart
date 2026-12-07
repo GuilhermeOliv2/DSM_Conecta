@@ -19,7 +19,12 @@ void main() {
 }
 
 class DsmConectaApp extends StatefulWidget {
-  const DsmConectaApp({super.key, this.onConsentChanged, this.apiClient, this.conteudoService});
+  const DsmConectaApp({
+    super.key,
+    this.onConsentChanged,
+    this.apiClient,
+    this.conteudoService,
+  });
 
   final Future<void> Function(bool)? onConsentChanged;
   final DsmApiClient? apiClient;
