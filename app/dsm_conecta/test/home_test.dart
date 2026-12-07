@@ -143,10 +143,16 @@ void main() {
     final engrenagem = find.byTooltip('Privacidade e sensores');
 
     await _tocar(tester, engrenagem);
-    await _tocar(
-      tester,
-      find.text('Li e compreendi quais dados poderão ser coletados.'),
+    expect(find.text('Consentimento para coleta'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('registro da sessão e o envio dos sensores'),
+      200,
+      scrollable: find.byType(Scrollable),
     );
+    await tester.tap(
+      find.textContaining('registro da sessão e o envio dos sensores'),
+    );
+    await tester.pump();
     await _tocar(
       tester,
       find.widgetWithText(FilledButton, 'Autorizar uso dos sensores'),
@@ -154,6 +160,11 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await _tocar(tester, engrenagem);
+    await tester.scrollUntilVisible(
+      find.textContaining('Consentimento concedido'),
+      200,
+      scrollable: find.byType(Scrollable),
+    );
 
     expect(
       find.text(
