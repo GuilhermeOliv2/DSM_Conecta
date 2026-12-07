@@ -220,7 +220,7 @@ flutter run -d windows --dart-define=API_BASE_URL=http://127.0.0.1:8000
 flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-As telas **Início**, **Cursos** e **Eventos** usam os endpoints públicos `GET /api/v1/content`, `GET /course/curriculum` e `GET /events` da API em `backend/ingestor/api.py`. Os destaques vêm da tabela `app_content`; a matriz curricular é servida pelo backend; a agenda retorna uma lista vazia até que eventos reais sejam cadastrados. Para executá-las, inicie o backend e o app com `API_BASE_URL` apontando para a API:
+As telas **Início**, **Cursos** e **Eventos** usam os endpoints públicos `GET /api/v1/content`, `GET /course/curriculum` e `GET /events` da API em `backend/ingestor/api.py`. Os destaques vêm da tabela `app_content`; a matriz curricular é servida pelo backend; a agenda retorna uma lista vazia até que eventos reais sejam cadastrados. Na tela **Cursos**, toque em uma disciplina para ver sua descrição e os principais tópicos, mantidos no arquivo local `app/dsm_conecta/assets/data/disciplinas.json`. Para executar as telas, inicie o backend e o app com `API_BASE_URL` apontando para a API:
 
 ```powershell
 cd app/dsm_conecta
