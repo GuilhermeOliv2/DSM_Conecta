@@ -166,7 +166,10 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     );
   }
 
-  Future<void> _openAdminDashboard(BuildContext context) async {
+  Future<void> _openAdminDashboard(
+    BuildContext context,
+    void Function(int aba) irPara,
+  ) async {
     final accessToken = await showDialog<String>(
       context: context,
       builder: (_) => AdminLoginDialog(apiClient: _apiClient),
@@ -179,6 +182,8 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
           apiClient: _apiClient,
           accessToken: accessToken,
           onOpenSensors: () => _openPrivacy(context),
+          onOpenCourses: () => irPara(1),
+          onOpenEvents: () => irPara(2),
         ),
       ),
     );

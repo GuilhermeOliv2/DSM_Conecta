@@ -13,11 +13,15 @@ class AnalyticsDashboardPage extends StatelessWidget {
     required this.apiClient,
     required this.accessToken,
     this.onOpenSensors,
+    this.onOpenCourses,
+    this.onOpenEvents,
   });
 
   final DsmApiClient apiClient;
   final String accessToken;
   final VoidCallback? onOpenSensors;
+  final VoidCallback? onOpenCourses;
+  final VoidCallback? onOpenEvents;
 
   static const _red = Color(0xFFB10000);
   static const _darkRed = Color(0xFF77040B);
@@ -147,26 +151,12 @@ class AnalyticsDashboardPage extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.school_outlined),
               title: const Text('Cursos'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _showMessage(
-                  context,
-                  'Cursos',
-                  'A área de cursos não faz parte deste painel.',
-                );
-              },
+              onTap: () => _leaveTo(sheetContext, context, onOpenCourses),
             ),
             ListTile(
               leading: const Icon(Icons.event_outlined),
               title: const Text('Eventos'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _showMessage(
-                  context,
-                  'Eventos',
-                  'Consulte os indicadores e os últimos eventos neste painel.',
-                );
-              },
+              onTap: () => _leaveTo(sheetContext, context, onOpenEvents),
             ),
             ListTile(
               leading: const Icon(Icons.bar_chart),
@@ -177,19 +167,21 @@ class AnalyticsDashboardPage extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.sensors_outlined),
               title: const Text('Uso dos sensores'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.maybePop(context).whenComplete(() {
-                  if (onOpenSensors != null && context.mounted) {
-                    onOpenSensors!();
-                  }
-                });
-              },
+              onTap: () => _leaveTo(sheetContext, context, onOpenSensors),
             ),
           ],
         ),
       ),
     );
+  }
+
+  static void _leaveTo(
+    BuildContext sheetContext,
+    BuildContext context,
+    VoidCallback? destination,
+  ) {
+    Navigator.pop(sheetContext);
+    Navigator.maybePop(context).whenComplete(() => destination?.call());
   }
 
   static void _showMessage(BuildContext context, String title, String message) {

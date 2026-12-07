@@ -32,7 +32,7 @@ class HomeShell extends StatefulWidget {
   final ConteudoService servico;
   final CatalogService catalogService;
   final void Function(BuildContext) onAbrirPrivacidade;
-  final Future<void> Function(BuildContext) onAbrirPainel;
+  final Future<void> Function(BuildContext, void Function(int)) onAbrirPainel;
   final Future<void> Function(String) onNavigation;
 
   @override
@@ -71,7 +71,7 @@ class _HomeShellState extends State<HomeShell> {
         HomePage(servico: widget.servico, onConhecerCurso: () => _irPara(1)),
         CoursesPage(service: widget.catalogService),
         EventsPage(service: widget.catalogService),
-        _EntradaPainel(onEntrar: widget.onAbrirPainel),
+        _EntradaPainel(onEntrar: (c) => widget.onAbrirPainel(c, _irPara)),
         const _EmConstrucao('Tela de perfil em construção.'),
       ],
     );
