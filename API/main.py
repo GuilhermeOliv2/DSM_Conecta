@@ -3,6 +3,8 @@ import logging
 import os
 import secrets
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -22,9 +24,35 @@ from psycopg.types.json import Jsonb
 
 from API.auth import issue_access_token, require_admin
 from API.charts import MetricChart, render_metric_chart
-from API.database import get_connection
+from API.database import create_schema, get_connection
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    create_schema()
+    yield
+
+
+def configure_cors(application: FastAPI, origins: str | None = None) -> None:
+    configured_origins = origins
+    if configured_origins is None:
+        configured_origins = os.getenv("API_CORS_ORIGINS") or os.getenv(
+            "CORS_ALLOWED_ORIGINS", ""
+        )
+    allowed_origins = [
+        origin.strip() for origin in configured_origins.split(",") if origin.strip()
+    ]
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_origin_regex=r"^https?://(?:localhost|127\.0\.0\.1)(?::\d+)?$",
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+
 app = FastAPI(
     title="DSM Conecta API",
     description=(
@@ -32,25 +60,8 @@ app = FastAPI(
         "A documentação interativa está disponível em /docs."
     ),
     version="1.0.0",
+    lifespan=lifespan,
 )
-
-
-def configure_cors(application: FastAPI, origins: str | None = None) -> None:
-    configured_origins = origins
-    if configured_origins is None:
-        configured_origins = os.getenv("CORS_ALLOWED_ORIGINS", "")
-    allowed_origins = [
-        origin.strip() for origin in configured_origins.split(",") if origin.strip()
-    ]
-    if allowed_origins:
-        application.add_middleware(
-            CORSMiddleware,
-            allow_origins=allowed_origins,
-            allow_methods=["GET", "POST"],
-            allow_headers=["Authorization", "Content-Type"],
-        )
-
-
 configure_cors(app)
 app_session_bearer = HTTPBearer(auto_error=False, scheme_name="AppSessionBearer")
 

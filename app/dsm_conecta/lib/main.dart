@@ -52,6 +52,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   Future<AppSession>? _sessionFuture;
   AppSession? _appSession;
   DateTime? _lastSensorUpload;
+  DateTime? _lastSensorEventAt;
 
   @override
   void initState() {
@@ -144,7 +145,10 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   }
 
   Future<void> _changeConsent(bool consentGiven) async {
-    if (!consentGiven) _consentGiven.value = false;
+    if (!consentGiven) {
+      _consentGiven.value = false;
+      _lastSensorEventAt = null;
+    }
 
     try {
       await (widget.onConsentChanged ?? _handleConsentChanged)(consentGiven);
@@ -153,6 +157,15 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
       _consentGiven.value = false;
       rethrow;
     }
+  }
+
+  Future<void> _publishSensorReading(DeviceSensorReading reading) async {
+    if (!_consentGiven.value) return;
+    final now = DateTime.now();
+    final lastSent = _lastSensorEventAt;
+    if (lastSent != null && now.difference(lastSent).inSeconds < 10) return;
+    _lastSensorEventAt = now;
+    await _publish(() => _telemetryService.publishSensorReading(reading));
   }
 
   Future<void> _publishNavigation(String screen) =>
@@ -239,6 +252,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   void _handleSensorReading(DeviceSensorReading reading) {
     if (!mounted) return;
     _latestReading.value = reading;
+    unawaited(_publishSensorReading(reading));
 
     final session = _appSession;
     final now = DateTime.now();

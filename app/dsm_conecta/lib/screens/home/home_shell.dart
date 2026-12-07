@@ -34,7 +34,7 @@ class HomeShell extends StatefulWidget {
   final CatalogService catalogService;
   final void Function(BuildContext) onAbrirPrivacidade;
   final Future<void> Function(String) onNavigation;
-  final void Function(BuildContext)? onAbrirPainel;
+  final Future<void> Function(BuildContext)? onAbrirPainel;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
