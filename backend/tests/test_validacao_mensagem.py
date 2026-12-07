@@ -163,10 +163,86 @@ def test_origem_nao_permitida_e_rejeitada(origem):
 def test_categoria_permitida_e_aceita(categoria):
     msg = mensagem_valida()
     msg["category"] = categoria
+    if categoria == "sensor":
+        msg["payload"] = {"latitude": -23.65, "longitude": -46.73, "accuracy": 12.5}
 
     resultado = validar_mensagem(json.dumps(msg))
 
     assert resultado["category"] == categoria
+
+
+def mensagem_sensor_do_app(**campos_localizacao):
+    msg = mensagem_valida()
+    msg["category"] = "sensor"
+    msg["payload"] = {
+        "latitude": -23.65,
+        "longitude": -46.73,
+        "accuracy": 12.5,
+    }
+    msg["payload"].update(campos_localizacao)
+    return msg
+
+
+def test_sensor_do_app_com_localizacao_completa_e_aceito():
+    resultado = validar_mensagem(json.dumps(mensagem_sensor_do_app()))
+
+    assert resultado["payload"]["latitude"] == -23.65
+
+
+@pytest.mark.parametrize("campo", ["latitude", "longitude", "accuracy"])
+def test_sensor_do_app_sem_campo_de_localizacao_e_rejeitado(campo):
+    msg = mensagem_sensor_do_app()
+    del msg["payload"][campo]
+
+    with pytest.raises(MensagemInvalida):
+        validar_mensagem(json.dumps(msg))
+
+
+@pytest.mark.parametrize(
+    "campos",
+    [
+        {"latitude": 91},
+        {"latitude": -90.5},
+        {"longitude": 181},
+        {"longitude": -180.1},
+        {"accuracy": -1},
+        {"latitude": "-23.65"},
+        {"longitude": True},
+    ],
+)
+def test_sensor_do_app_com_localizacao_fora_do_limite_ou_do_tipo_e_rejeitado(campos):
+    msg = mensagem_sensor_do_app(**campos)
+
+    with pytest.raises(MensagemInvalida):
+        validar_mensagem(json.dumps(msg))
+
+
+def test_sensor_do_totem_nao_exige_localizacao():
+    msg = mensagem_valida()
+    msg["category"] = "sensor"
+    msg["origin"] = "totem"
+    msg["payload"] = {"pessoas": 3}
+
+    resultado = validar_mensagem(json.dumps(msg))
+
+    assert resultado["origin"] == "totem"
+
+
+@pytest.mark.parametrize("categoria", ["interacao", "quiz", "presenca"])
+def test_localizacao_fora_do_sensor_do_app_e_rejeitada(categoria):
+    msg = mensagem_sensor_do_app()
+    msg["category"] = categoria
+
+    with pytest.raises(MensagemInvalida):
+        validar_mensagem(json.dumps(msg))
+
+
+def test_localizacao_no_totem_e_rejeitada():
+    msg = mensagem_sensor_do_app()
+    msg["origin"] = "totem"
+
+    with pytest.raises(MensagemInvalida):
+        validar_mensagem(json.dumps(msg))
 
 
 @pytest.mark.parametrize("categoria", ["banana", "Quiz", ""])
