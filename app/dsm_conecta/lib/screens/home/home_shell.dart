@@ -1,5 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../courses_page.dart';
+import '../dashboard_metrics_page.dart';
+import '../events_page.dart';
+import '../../services/catalog_service.dart';
 import '../../services/conteudo_service.dart';
 import '../../theme/tema.dart';
 import 'home_page.dart';
@@ -10,6 +16,7 @@ const _abas = [
   (nome: 'Início', icone: Icons.home_outlined, ativo: Icons.home),
   (nome: 'Cursos', icone: Icons.menu_book_outlined, ativo: Icons.menu_book),
   (nome: 'Eventos', icone: Icons.event_outlined, ativo: Icons.event),
+  (nome: 'Painel', icone: Icons.dashboard_outlined, ativo: Icons.dashboard),
   (nome: 'Perfil', icone: Icons.person_outline, ativo: Icons.person),
 ];
 
@@ -17,13 +24,15 @@ class HomeShell extends StatefulWidget {
   const HomeShell({
     super.key,
     required this.servico,
+    required this.catalogService,
     required this.onAbrirPrivacidade,
-    this.onAbrirPainel,
+    required this.onNavigation,
   });
 
   final ConteudoService servico;
+  final CatalogService catalogService;
   final void Function(BuildContext) onAbrirPrivacidade;
-  final void Function(BuildContext)? onAbrirPainel;
+  final Future<void> Function(String) onNavigation;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -32,7 +41,25 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _aba = 0;
 
-  void _irPara(int aba) => setState(() => _aba = aba);
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.onNavigation('inicio'));
+  }
+
+  void _irPara(int aba) {
+    if (aba == _aba) return;
+    setState(() => _aba = aba);
+    unawaited(
+      widget.onNavigation(switch (aba) {
+        0 => 'inicio',
+        1 => 'cursos',
+        2 => 'eventos',
+        3 => 'painel',
+        _ => 'perfil',
+      }),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,40 +68,40 @@ class _HomeShellState extends State<HomeShell> {
       index: _aba,
       children: [
         HomePage(servico: widget.servico, onConhecerCurso: () => _irPara(1)),
-        const _EmConstrucao('Tela de cursos em construção.'),
-        const _EmConstrucao('Tela de eventos em construção.'),
+        CoursesPage(service: widget.catalogService),
+        EventsPage(service: widget.catalogService),
+        const DashboardMetricsPage(),
         const _EmConstrucao('Tela de perfil em construção.'),
       ],
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text.rich(
-          TextSpan(
-            text: 'DSM ',
-            style: TextStyle(color: vermelho, fontWeight: FontWeight.bold),
-            children: [
-              TextSpan(
-                text: 'Conecta',
-                style: TextStyle(color: Colors.black),
+      appBar: _aba == 1 || _aba == 2 || _aba == 3
+          ? null
+          : AppBar(
+              title: const Text.rich(
+                TextSpan(
+                  text: 'DSM ',
+                  style: TextStyle(
+                    color: vermelho,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: 'Conecta',
+                      style: TextStyle(color: Colors.black),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
-        ),
-        actions: [
-          if (widget.onAbrirPainel != null)
-            IconButton(
-              tooltip: 'Abrir painel de análises',
-              icon: const Icon(Icons.analytics_outlined),
-              onPressed: () => widget.onAbrirPainel!(context),
+              actions: [
+                IconButton(
+                  tooltip: 'Privacidade e sensores',
+                  icon: const Icon(Icons.settings_outlined),
+                  onPressed: () => widget.onAbrirPrivacidade(context),
+                ),
+              ],
             ),
-          IconButton(
-            tooltip: 'Privacidade e sensores',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => widget.onAbrirPrivacidade(context),
-          ),
-        ],
-      ),
       drawer: larga
           ? null
           : Drawer(

@@ -16,6 +16,9 @@ const mqttStatusTopic = 'dsm/prod/totem/sensor/status';
 Future<void> main() async {
   final aleatorio = Random();
   int totalVisitantes = 0;
+  final sessionId =
+      'totem-${DateTime.now().microsecondsSinceEpoch}-'
+      '${aleatorio.nextInt(1 << 32).toRadixString(16)}';
 
   print(' SENSOR SIMULADO DSM CONECTA \n');
 
@@ -70,7 +73,7 @@ Future<void> main() async {
         '${agora.microsecondsSinceEpoch}-${aleatorio.nextInt(1000000)}';
     final mensagem = {
       'event_id': eventId,
-      'session_id': 'sensor',
+      'session_id': sessionId,
       'category': 'sensor',
       'origin': 'totem',
       'timestamp': agora.toIso8601String(),
@@ -84,12 +87,7 @@ Future<void> main() async {
 
     final payload = jsonEncode(mensagem);
     final builder = MqttClientPayloadBuilder()..addString(payload);
-    client.publishMessage(
-      mqttTopic,
-      MqttQos.atLeastOnce,
-      builder.payload!,
-      retain: true,
-    );
+    client.publishMessage(mqttTopic, MqttQos.atLeastOnce, builder.payload!);
 
     print('Leitura: $leitura publicada (event_id: $eventId)');
     print(const JsonEncoder.withIndent('  ').convert(mensagem));
