@@ -96,6 +96,18 @@ A segunda linha lê o usuário e a senha do broker do `.env`, para não precisar
 | O app mostra erro ao carregar o conteúdo | Confira se o passo 4 terminou e se <http://127.0.0.1:8000/health> responde |
 | Erro de autorização ao enviar dados dos sensores | O app foi aberto sem o usuário e a senha do broker; rode o passo 5 de novo |
 | Login do painel recusado | Use exatamente o `API_ADMIN_USERNAME` e o `API_ADMIN_PASSWORD` do `.env` |
+| "Estrutura do banco incompleta" ou "Nenhum destaque por enquanto" | O banco foi criado por uma versão antiga do projeto; veja abaixo |
+
+### Banco criado por uma versão antiga
+
+O Docker só cria as tabelas e os destaques de exemplo quando o banco é criado pela primeira vez. Se você já tinha rodado o projeto antes, aplique os scripts no banco existente, a partir da raiz do projeto, sem perder dados:
+
+```powershell
+docker cp postgres/init/. dsm_conecta_db:/tmp/init
+docker exec dsm_conecta_db sh -c 'for f in /tmp/init/*.sql; do psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f "$f"; done'
+```
+
+Pode rodar mais de uma vez sem problema. Depois, reabra o app.
 
 ## Para quem vai desenvolver
 
