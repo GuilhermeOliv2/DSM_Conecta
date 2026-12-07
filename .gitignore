@@ -79,3 +79,9 @@ nw
 sla.csv
 
 **/Flutter/Generated.xcconfig
+
+.vscode/
+*.ipynb
+sensor_simulado/android/
+sensor_simulado/ios/
+sensor_simulado/macos/

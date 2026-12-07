@@ -36,17 +36,19 @@ services:
       - ./postgres/init:/docker-entrypoint-initdb.d #Mapeando a pasta de inicialização do host para o container, permitindo a execução de scripts SQL na inicialização do banco de dados
   api:
     build:
-      context: ./backend
+      context: .
+      dockerfile: API/Dockerfile
     container_name: dsm_conecta_api
     restart: unless-stopped
-    command: uvicorn ingestor.api:app --host 0.0.0.0 --port 8000
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN}
+      API_ADMIN_USERNAME: ${API_ADMIN_USERNAME}
+      API_ADMIN_PASSWORD: ${API_ADMIN_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
       ANALYSIS_SIGMA_THRESHOLD: ${ANALYSIS_SIGMA_THRESHOLD:-2.0}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:3000,http://localhost:5173,http://localhost:8000}
     ports:

@@ -1,5 +1,7 @@
+import asyncio
 import hmac
 import logging
+import math
 import os
 import secrets
 import uuid
@@ -15,6 +17,8 @@ from fastapi import (
     HTTPException,
     Query,
     Response,
+    WebSocket,
+    WebSocketDisconnect,
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,7 +26,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from psycopg.types.json import Jsonb
 
-from API.auth import issue_access_token, require_admin
+from API.analise import JANELA_PADRAO, LIMIAR_DESVIOS_PADRAO, gerar_metricas
+from API.auth import issue_access_token, require_admin, verify_access_token
+from API.catalogo import CURRICULO_DSM, EVENTOS_PUBLICADOS
 from API.charts import MetricChart, render_metric_chart
 from API.database import create_schema, get_connection
 
@@ -855,3 +861,103 @@ def metric_chart(
         media_type="image/png",
         headers={"Cache-Control": "private, no-store"},
     )
+
+
+ANALYSIS_WINDOW = Query(
+    default=int(JANELA_PADRAO.total_seconds() // 60), ge=1, le=60
+)
+
+
+def list_events_since(since: datetime) -> list[dict]:
+    try:
+        with get_connection() as connection:
+            return connection.execute(
+                """
+                SELECT event_id, session_id, category, origin,
+                       occurred_at AS timestamp, payload
+                FROM telemetry_event
+                WHERE occurred_at >= %s
+                ORDER BY occurred_at
+                """,
+                (since,),
+            ).fetchall()
+    except psycopg.errors.UndefinedTable as error:
+        raise _database_unavailable(error) from error
+
+
+def _sigma_threshold() -> float:
+    raw = os.getenv("ANALYSIS_SIGMA_THRESHOLD")
+    if raw is None:
+        return LIMIAR_DESVIOS_PADRAO
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 0.0
+    if not math.isfinite(value) or value <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="ANALYSIS_SIGMA_THRESHOLD deve ser um número positivo.",
+        )
+    return value
+
+
+def _analysis(window_minutes: int) -> dict:
+    now = datetime.now(timezone.utc)
+    window = timedelta(minutes=window_minutes)
+    return gerar_metricas(
+        list_events_since(now - window),
+        agora=now,
+        janela=window,
+        limiar_desvios=_sigma_threshold(),
+    )
+
+
+@app.get("/api/v1/course/curriculum", tags=["catálogo"])
+def course_curriculum() -> list[dict]:
+    return CURRICULO_DSM
+
+
+@app.get("/api/v1/events", tags=["catálogo"])
+def published_events(
+    category: Literal["EVENTO", "PRAZO", "PROCESSO_SELETIVO"] | None = None,
+) -> list[dict]:
+    return [
+        event
+        for event in EVENTOS_PUBLICADOS
+        if category is None or event["category"] == category
+    ]
+
+
+@app.get(
+    "/api/v1/metrics/analysis",
+    tags=["métricas"],
+    dependencies=[Depends(require_admin)],
+)
+def metrics_analysis(window_minutes: int = ANALYSIS_WINDOW) -> dict:
+    return _analysis(window_minutes)
+
+
+@app.websocket("/api/v1/ws/metrics")
+async def metrics_websocket(
+    websocket: WebSocket, token: str = "", window_minutes: int = 5
+) -> None:
+    header = websocket.headers.get("authorization", "")
+    if header.lower().startswith("bearer "):
+        token = header[7:]
+    try:
+        verify_access_token(token)
+    except (ValueError, HTTPException):
+        await websocket.close(code=1008, reason="Token inválido")
+        return
+    if not 1 <= window_minutes <= 60:
+        await websocket.close(code=1008, reason="Janela fora do limite")
+        return
+
+    await websocket.accept()
+    try:
+        while True:
+            result = await asyncio.to_thread(_analysis, window_minutes)
+            await websocket.send_json(result, mode="text")
+            await asyncio.sleep(1)
+    except WebSocketDisconnect:
+        return

@@ -28,7 +28,7 @@ class CatalogService {
   final String baseUrl;
 
   Future<List<SemesterCurriculum>> getCurriculum() async {
-    final response = await _get('/course/curriculum');
+    final response = await _get('/api/v1/course/curriculum');
     final semesters = jsonDecode(response.body) as List<dynamic>;
     return semesters
         .map(
@@ -40,7 +40,7 @@ class CatalogService {
   }
 
   Future<List<EventItem>> getEvents() async {
-    final response = await _get('/events');
+    final response = await _get('/api/v1/events');
     final events = jsonDecode(response.body) as List<dynamic>;
     return events
         .map(

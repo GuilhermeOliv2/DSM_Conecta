@@ -150,15 +150,21 @@ void main() {
     expect(find.textContaining('pseudocódigo e fluxogramas'), findsOneWidget);
   });
 
-  testWidgets('a aba Painel mantém as métricas administrativas', (
-    tester,
-  ) async {
+  testWidgets('a aba Painel leva ao login administrativo', (tester) async {
     await _abrir(tester, _servico([]));
 
     await _tocar(tester, find.widgetWithText(NavigationDestination, 'Painel'));
 
-    expect(find.text('Painel de métricas'), findsOneWidget);
-    expect(find.text('Token administrativo'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, 'Entrar no painel'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('o app não tem mais a aba Perfil', (tester) async {
+    await _abrir(tester, _servico([]));
+
+    expect(find.widgetWithText(NavigationDestination, 'Perfil'), findsNothing);
   });
 
   testWidgets('tela larga usa menu lateral no lugar da barra inferior', (
@@ -211,7 +217,7 @@ void main() {
 CatalogService _catalogService() {
   return CatalogService(
     client: MockClient((request) async {
-      if (request.url.path == '/course/curriculum') {
+      if (request.url.path == '/api/v1/course/curriculum') {
         return http.Response(
           '''
           [
@@ -227,7 +233,7 @@ CatalogService _catalogService() {
           headers: {'content-type': 'application/json'},
         );
       }
-      if (request.url.path == '/events') {
+      if (request.url.path == '/api/v1/events') {
         return http.Response(
           '[]',
           200,

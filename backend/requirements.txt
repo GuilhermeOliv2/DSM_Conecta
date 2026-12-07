@@ -1,12 +1,7 @@
 pytest
 pytest-cov
 flake8
-fastapi
-uvicorn
-httpx
-websockets
 paho-mqtt
 asyncpg
 pandas
 psycopg2-binary
-PyYAML

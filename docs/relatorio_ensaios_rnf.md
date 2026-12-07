@@ -3,7 +3,7 @@
 ## Ambiente
 
 - Docker Compose local com Mosquitto, PostgreSQL/TimescaleDB, API FastAPI e consumidor.
-- API protegida pelo token configurado em `ADMIN_API_TOKEN`.
+- API protegida por login (`API_ADMIN_USERNAME` e `API_ADMIN_PASSWORD`) e token JWT.
 - Data dos ensaios: 28/11/2026.
 
 ## Resultados
