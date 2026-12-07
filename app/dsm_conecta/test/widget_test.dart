@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 
 import 'package:dsm_conecta/main.dart';
 import 'package:dsm_conecta/services/catalog_service.dart';
+import 'package:dsm_conecta/services/conteudo_service.dart';
 import 'package:dsm_conecta/services/telemetry_service.dart';
 
 void main() {
@@ -15,6 +16,7 @@ void main() {
       DsmConectaApp(
         onConsentChanged: (_) async {},
         catalogService: _catalogService(),
+        conteudoService: _conteudoService(),
         telemetryService: TelemetryService(
           transport: _TestTelemetryTransport(),
         ),
@@ -39,6 +41,7 @@ void main() {
       DsmConectaApp(
         onConsentChanged: (_) async {},
         catalogService: _catalogService(),
+        conteudoService: _conteudoService(),
         telemetryService: TelemetryService(
           transport: _TestTelemetryTransport(),
         ),
@@ -67,11 +70,14 @@ void main() {
       DsmConectaApp(
         onConsentChanged: (_) async {},
         catalogService: _catalogService(),
+        conteudoService: _conteudoService(),
         telemetryService: TelemetryService(
           transport: _TestTelemetryTransport(),
         ),
       ),
     );
+    await tester.tap(find.byTooltip('Privacidade e sensores'));
+    await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.text('Consentimento não concedido. Nenhum sensor será iniciado.'),
@@ -156,6 +162,19 @@ CatalogService _catalogService() {
       }
       return http.Response('Not found', 404);
     }),
+    baseUrl: 'http://api.teste',
+  );
+}
+
+ConteudoService _conteudoService() {
+  return ConteudoService(
+    client: MockClient(
+      (_) async => http.Response(
+        '[]',
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    ),
     baseUrl: 'http://api.teste',
   );
 }

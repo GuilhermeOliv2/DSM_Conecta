@@ -1,0 +1,164 @@
+# API do DSM Conecta
+
+## Estado desta entrega
+
+Esta pasta contém a primeira implementação executável da API em FastAPI. A
+API está versionada em `/api/v1`, gera documentação OpenAPI automaticamente
+e usa o PostgreSQL/TimescaleDB do projeto para consultar métricas e persistir
+conteúdo.
+
+### Implementado
+
+- `GET /health`, independente da disponibilidade do banco.
+- OpenAPI 3 em `/openapi.json` e documentação interativa em `/docs`.
+- Endpoint `POST /api/v1/auth/token`, com credenciais administrativas por
+  variáveis de ambiente e emissão de token Bearer assinado em HS256.
+- Consulta pública de conteúdo: `GET /api/v1/content` e
+  `GET /api/v1/content/{content_id}`.
+- Operações administrativas protegidas: `POST`, `PUT` e `DELETE` em
+  `/api/v1/admin/content`.
+- Resumo autenticado de visitantes ativos e eventos por categoria em
+  `/api/v1/metrics/summary`.
+- Ranking autenticado de telas/conteúdos acessados em
+  `/api/v1/metrics/content-ranking`, usando `payload.tela` dos eventos de
+  interação e janela configurável.
+- Validação de entrada, respostas HTTP de autenticação/autorização e testes
+  automatizados para saúde, OpenAPI, autenticação e consulta de conteúdo.
+- Migração SQL própria para a tabela `app_content`.
+
+Os endpoints de escrita e de métricas exigem `Authorization: Bearer <token>`.
+O endpoint público de conteúdo retorna somente registros publicados. A API
+não retorna identificadores de sessões nas métricas.
+
+## Portas
+
+| Serviço | Porta | Endereço local |
+| --- | ---: | --- |
+| API HTTP e WebSocket futuro | `8000` | `http://localhost:8000` |
+| MQTT | `1883` | `localhost:1883` |
+| MQTT sobre WebSocket | `9001` | `localhost:9001` |
+| PostgreSQL/TimescaleDB | `5432` | `localhost:5432` |
+
+O WebSocket da API ainda não foi implementado. A porta `9001` existente é
+exclusivamente MQTT sobre WebSocket e não é o canal de métricas da API.
+
+## Executar com Docker Compose
+
+1. Se ainda não existir, copie `.env.example` para `.env` na raiz. Se já
+   existir, preserve as credenciais existentes e acrescente as variáveis da
+   API.
+2. Preencha as credenciais do PostgreSQL e MQTT e configure:
+   - `API_ADMIN_USERNAME`
+   - `API_ADMIN_PASSWORD`
+   - `JWT_SECRET`, com pelo menos 32 bytes aleatórios
+3. Inicie os serviços:
+
+   ```powershell
+   docker compose up --build -d
+   ```
+
+4. Suba a API (ver "Executar localmente"). Ao iniciar, ela cria a tabela
+   `app_content` se ainda não existir. Se a API subir antes do banco,
+   reinicie a API.
+
+5. Confira `http://localhost:8000/health` e abra
+   `http://localhost:8000/docs`.
+
+O banco também precisa ter as tabelas de telemetria descritas em
+`postgres/init/query_serieTemporal.sql` para que as rotas de métricas
+funcionem.
+
+## Endpoints entregues
+
+| Método | Caminho | Acesso | Descrição |
+| --- | --- | --- | --- |
+| `GET` | `/health` | público | Verifica se o processo HTTP está ativo. |
+| `POST` | `/api/v1/auth/token` | credenciais no corpo JSON | Emite um token Bearer administrativo. |
+| `GET` | `/api/v1/content` | público | Lista conteúdo publicado. |
+| `GET` | `/api/v1/content/{content_id}` | público | Consulta conteúdo publicado por UUID. |
+| `POST` | `/api/v1/admin/content` | Bearer | Cria conteúdo. |
+| `PUT` | `/api/v1/admin/content/{content_id}` | Bearer | Atualiza conteúdo. |
+| `DELETE` | `/api/v1/admin/content/{content_id}` | Bearer | Remove conteúdo. |
+| `GET` | `/api/v1/metrics/summary` | Bearer | Conta visitantes ativos e eventos por categoria. |
+| `GET` | `/api/v1/metrics/events-by-category` | Bearer | Retorna eventos agrupados por categoria. |
+| `GET` | `/api/v1/metrics/content-ranking` | Bearer | Ranqueia telas pela chave `payload.tela`. |
+
+As rotas de métricas aceitam `window_minutes` (1 a 10080); o ranking também
+aceita `limit` (1 a 100). A autenticação usa `API_ADMIN_USERNAME`,
+`API_ADMIN_PASSWORD` e `JWT_SECRET` configurados no ambiente.
+
+## Executar localmente
+
+Com Python instalado, a partir da raiz do repositório:
+
+```powershell
+python -m pip install -r API/requirements.txt
+python -m uvicorn API.main:app --env-file .env --host 127.0.0.1 --port 8000
+```
+
+A versão web do app pode chamar a API a partir de `localhost` ou
+`127.0.0.1`, em qualquer porta. Para outros endereços, defina
+`API_CORS_ORIGINS` com as origens separadas por vírgula.
+
+O arquivo `.env` deve conter também `POSTGRES_HOST=127.0.0.1` e
+`POSTGRES_PORT=5432`. No Compose, o host do banco é `postgres`.
+
+## Obter token
+
+```powershell
+Invoke-RestMethod `
+  -Method Post `
+  -Uri http://localhost:8000/api/v1/auth/token `
+  -ContentType "application/json" `
+  -Body '{"username":"<API_ADMIN_USERNAME>","password":"<API_ADMIN_PASSWORD>"}'
+```
+
+Use o valor `access_token` nas rotas administrativas:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+## O que falta
+
+1. **WebSocket de métricas:** implementar canal autenticado e publicação
+   orientada a eventos. A API REST atual não recebe notificações em tempo real
+   do ingestor.
+2. **Integração da ingestão:** persistir mensagens validadas pelo consumidor
+   MQTT em `telemetry_event` e `telemetry_event_dedup`. A API de métricas
+   depende dessas gravações.
+3. **Métricas RF19–RF22 completas:** definir no contrato de evento o identificador
+   de evento de presença e o formato do resultado do quiz; implementar totais
+   por evento, distribuição do quiz e detecção estatística de alertas.
+4. **Gestão de conteúdo vinculada ao painel:** definir perfis administrativos,
+   trilha de auditoria e regras de autorização mais granulares.
+5. **Segurança de produção:** TLS/WSS no proxy de entrada, rotação de chaves
+   JWT, política de CORS e limitação de tentativas no endpoint de login.
+6. **Desempenho e escala:** medir p95 de 500 ms sob carga nominal e validar
+   consultas com o volume previsto; os requisitos de 1000 conexões e 50
+   mensagens/s permanecem por validar.
+7. **Validação do contrato:** alinhar esta aplicação à especificação estática
+   em `docs/openapi.yaml` e automatizar a comparação para evitar divergência.
+8. **Operação:** adicionar health check de dependências, logs estruturados e
+   monitoramento de disponibilidade do banco.
+
+## Testes
+
+A partir da raiz, com as dependências instaladas:
+
+```powershell
+python -m pytest API/tests backend/tests
+```
+
+Para testar as entradas e saídas HTTP da API em execução, configure
+`API_ADMIN_USERNAME` e `API_ADMIN_PASSWORD` no ambiente e execute:
+
+```powershell
+python API/test_api_endpoints.py
+```
+
+O script testa health check, OpenAPI, autenticação, conteúdo e métricas,
+incluindo respostas de validação e falha de autenticação. Para o fluxo CRUD,
+cria um conteúdo temporário e tenta removê-lo ao final. A API e o banco
+precisam estar ativos, com a migração de conteúdo e o esquema de telemetria
+aplicados.

@@ -7,12 +7,14 @@ class SensorConsentPage extends StatefulWidget {
   const SensorConsentPage({
     super.key,
     required this.onConsentChanged,
+    this.initialConsent = false,
     this.latestReading,
     this.sensorError,
     this.telemetryError,
   });
 
   final Future<void> Function(bool) onConsentChanged;
+  final bool initialConsent;
   final DeviceSensorReading? latestReading;
   final String? sensorError;
   final String? telemetryError;
@@ -22,8 +24,8 @@ class SensorConsentPage extends StatefulWidget {
 }
 
 class _SensorConsentPageState extends State<SensorConsentPage> {
-  bool _hasReadTerms = false;
-  bool _consentGiven = false;
+  late bool _hasReadTerms = widget.initialConsent;
+  late bool _consentGiven = widget.initialConsent;
   bool _isUpdatingConsent = false;
   String? _consentError;
 

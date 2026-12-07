@@ -129,6 +129,7 @@ class _DashboardMetricsPageState extends State<DashboardMetricsPage> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<int>(
+                            isExpanded: true,
                             initialValue: _windowMinutes,
                             decoration: const InputDecoration(
                               border: OutlineInputBorder(),
