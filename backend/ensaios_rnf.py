@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import struct
+import sys
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -492,7 +493,9 @@ def ensaiar_carga_mqtt(mensagens=50, duracao=10):
 
 
 def ensaiar_consulta_milhao():
-    from ingestor.analise import gerar_metricas
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from API.analise import gerar_metricas
 
     psycopg2, config = obter_configuracao_banco()
     janela = timedelta(minutes=5)
