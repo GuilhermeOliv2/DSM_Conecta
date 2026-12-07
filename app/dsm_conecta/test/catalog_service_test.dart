@@ -6,7 +6,7 @@ import 'package:http/testing.dart';
 void main() {
   test('CatalogService solicita e converte a matriz curricular', () async {
     final client = MockClient((request) async {
-      expect(request.url.path, '/course/curriculum');
+      expect(request.url.path, '/api/v1/course/curriculum');
       expect(request.headers['accept'], 'application/json');
       return http.Response('''
         [
@@ -36,7 +36,7 @@ void main() {
 
   test('CatalogService aceita agenda sem eventos cadastrados', () async {
     final client = MockClient((request) async {
-      expect(request.url.path, '/events');
+      expect(request.url.path, '/api/v1/events');
       return http.Response('[]', 200);
     });
     final service = CatalogService(client: client, baseUrl: 'http://api.teste');

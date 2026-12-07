@@ -16,20 +16,6 @@ ON CONFLICT (event_id, occurred_at) DO NOTHING
 RETURNING event_id
 """
 
-SQL_LISTAR_DESDE = """
-SELECT event_id, session_id, category, origin, occurred_at, payload
-FROM telemetry_event
-WHERE occurred_at >= $1
-ORDER BY occurred_at
-"""
-
-SQL_LISTAR_CONTEUDO = """
-SELECT id::text AS id, title, description, category, image_url
-FROM app_content
-WHERE is_published = TRUE
-ORDER BY created_at DESC
-"""
-
 
 def _localizacao(evento):
     if not exige_localizacao(evento):
@@ -78,30 +64,6 @@ class RepositorioPostgres:
         pool = await self._obter_pool()
         inserido = await pool.fetchval(SQL_INSERIR_EVENTO, *linha)
         return inserido is not None
-
-    async def listar_desde(self, instante):
-        pool = await self._obter_pool()
-        linhas = await pool.fetch(SQL_LISTAR_DESDE, instante)
-        return [
-            {
-                "event_id": linha["event_id"],
-                "session_id": linha["session_id"],
-                "category": linha["category"],
-                "origin": linha["origin"],
-                "timestamp": linha["occurred_at"],
-                "payload": (
-                    json.loads(linha["payload"])
-                    if isinstance(linha["payload"], str)
-                    else linha["payload"]
-                ),
-            }
-            for linha in linhas
-        ]
-
-    async def listar_conteudo(self):
-        pool = await self._obter_pool()
-        linhas = await pool.fetch(SQL_LISTAR_CONTEUDO)
-        return [dict(linha) for linha in linhas]
 
     async def fechar(self):
         if self._pool_proprio and self._pool is not None:

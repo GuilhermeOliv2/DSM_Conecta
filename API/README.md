@@ -85,7 +85,11 @@ funcionem.
 | `POST` | `/api/v1/admin/content` | Bearer | Cria conteúdo. |
 | `PUT` | `/api/v1/admin/content/{content_id}` | Bearer | Atualiza conteúdo. |
 | `DELETE` | `/api/v1/admin/content/{content_id}` | Bearer | Remove conteúdo. |
+| `GET` | `/api/v1/course/curriculum` | público | Matriz curricular do DSM por semestre. |
+| `GET` | `/api/v1/events` | público | Agenda publicada, com filtro opcional `category`. |
 | `GET` | `/api/v1/metrics/summary` | Bearer | Conta visitantes ativos e eventos por categoria. |
+| `GET` | `/api/v1/metrics/analysis` | Bearer | Ranking de telas, questionário, presenças e detecção de desvio estatístico. |
+| `WS` | `/api/v1/ws/metrics?token=` | Bearer na URL ou no cabeçalho | Envia a análise a cada segundo. |
 | `GET` | `/api/v1/metrics/dashboard` | Bearer | Retorna indicadores, eventos recentes e telas mais acessadas do app. |
 | `GET` | `/api/v1/metrics/events-by-category` | Bearer | Retorna eventos agrupados por categoria. |
 | `GET` | `/api/v1/metrics/content-ranking` | Bearer | Ranqueia telas pela chave `payload.tela`. |
@@ -168,8 +172,8 @@ Authorization: Bearer <access_token>
 6. **Desempenho e escala:** medir p95 de 500 ms sob carga nominal e validar
    consultas com o volume previsto; os requisitos de 1000 conexões e 50
    mensagens/s permanecem por validar.
-7. **Validação do contrato:** alinhar esta aplicação à especificação estática
-   em `docs/openapi.yaml` e automatizar a comparação para evitar divergência.
+7. **Validação do contrato:** `docs/openapi.json` é gerado a partir da
+   aplicação e um teste compara os dois.
 8. **Operação:** adicionar health check de dependências, logs estruturados e
    monitoramento de disponibilidade do banco.
 

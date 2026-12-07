@@ -38,7 +38,9 @@ POSTGRES_PASSWORD=sua_senha
 POSTGRES_DB=nome_do_banco
 MQTT_USER=seu_usuario_mqtt
 MQTT_PASSWORD=sua_senha_mqtt
-ADMIN_API_TOKEN=gere-um-token-forte
+API_ADMIN_USERNAME=coordenacao
+API_ADMIN_PASSWORD=sua_senha_admin
+JWT_SECRET=gere-um-segredo-com-pelo-menos-32-caracteres
 ANALYSIS_SIGMA_THRESHOLD=2.0
 ```
 
@@ -195,42 +197,25 @@ O CI roda esse comando e também reprova o pull request se a cobertura ficar aba
 
 ## API de métricas e canal em tempo real
 
-O backend oferece métricas REST protegidas por token e atualizações agregadas
-por WebSocket. Configure as credenciais PostgreSQL usadas no `.env` e defina
-um token administrativo forte no terminal:
+A API fica em `API/` e sobe no Docker Compose como `dsm_conecta_api`, na porta 8000. Ela serve o conteúdo do app, a matriz curricular, a agenda, o login administrativo e as métricas. Para rodar fora do Docker, a partir da raiz:
 
-```bash
-$env:POSTGRES_USER = "seu_usuario"
-$env:POSTGRES_PASSWORD = "sua_senha"
-$env:POSTGRES_DB = "nome_do_banco"
-$env:POSTGRES_HOST = "127.0.0.1"
-$env:POSTGRES_PORT = "5432"
-$env:ADMIN_API_TOKEN = "gere-um-token-forte"
-$env:ANALYSIS_SIGMA_THRESHOLD = "2.0"
-cd backend
-python -m uvicorn ingestor.api:app --host 127.0.0.1 --port 8000
+```powershell
+python -m pip install -r API/requirements.txt
+python -m uvicorn API.main:app --env-file .env --host 127.0.0.1 --port 8000
 ```
 
-Documentação interativa: `http://127.0.0.1:8000/api/v1/docs`. As rotas `/api/v1/metrics/*` exigem `Authorization: Bearer <ADMIN_API_TOKEN>`. A janela aceita de 1 a 60 minutos e usa 5 minutos por padrão. O WebSocket em `/api/v1/ws/metrics` envia um resumo a cada segundo e também exige o token no cabeçalho `Authorization`.
+O `.env` precisa de `API_ADMIN_USERNAME`, `API_ADMIN_PASSWORD` e `JWT_SECRET` (32 caracteres ou mais), além das variáveis do banco. Documentação interativa: `http://127.0.0.1:8000/docs`.
 
-No aplicativo Flutter, abra o destino **Painel**, informe o token administrativo e selecione uma janela de 1, 5, 15, 30 ou 60 minutos. O painel atualiza as métricas a cada 2 segundos e pode ser executado em Android, navegador ou desktop após definir `API_BASE_URL`:
+As rotas de métricas exigem um token obtido em `POST /api/v1/auth/token` e enviado como `Authorization: Bearer <token>`. `GET /api/v1/metrics/analysis` traz ranking de telas, distribuição do questionário, presenças por evento e a detecção de desvio estatístico (janela de 1 a 60 minutos, padrão 5). O WebSocket `/api/v1/ws/metrics?token=<token>` envia a mesma análise a cada segundo. O limiar da detecção vem de `ANALYSIS_SIGMA_THRESHOLD` (padrão 2.0).
 
-```bash
-flutter run -d windows --dart-define=API_BASE_URL=http://127.0.0.1:8000
-flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
-```
-
-As telas **Início**, **Cursos** e **Eventos** usam os endpoints públicos `GET /api/v1/content`, `GET /course/curriculum` e `GET /events` da API em `backend/ingestor/api.py`. Os destaques vêm da tabela `app_content`; a matriz curricular é servida pelo backend; a agenda retorna uma lista vazia até que eventos reais sejam cadastrados. Para executá-las, inicie o backend e o app com `API_BASE_URL` apontando para a API:
+No aplicativo, a aba **Painel** pede usuário e senha administrativos e abre o painel de análises. Para rodar o app apontando para a API:
 
 ```powershell
 cd app/dsm_conecta
-flutter run -d web-server --web-port 8080 `
-  --dart-define=API_BASE_URL=http://127.0.0.1:8000
+flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-Abra `http://localhost:8080` e selecione **Cursos** ou **Eventos**. No navegador, a API permite origens localhost em portas de desenvolvimento; para outros endereços, configure `CORS_ALLOWED_ORIGINS`. No emulador Android, use `API_BASE_URL=http://10.0.2.2:8000`; em dispositivo físico, use o IP da máquina que executa a API.
-
-Para uma implantação acessível pela rede, substitua `127.0.0.1` pelo endereço HTTPS da API. O token deve ser informado manualmente na tela e não é persistido pelo aplicativo.
+As telas **Início**, **Cursos** e **Eventos** usam os endpoints públicos `GET /api/v1/content`, `GET /api/v1/course/curriculum` e `GET /api/v1/events`. Os destaques vêm da tabela `app_content`, criada pela API ao iniciar; a agenda retorna uma lista vazia até que eventos sejam cadastrados. No navegador, a API aceita `localhost` e `127.0.0.1` em qualquer porta; para outros endereços, configure `API_CORS_ORIGINS`. No emulador Android, use `API_BASE_URL=http://10.0.2.2:8000`.
 
 ### Publicar telemetria pelo aplicativo
 
@@ -288,7 +273,7 @@ Use `--requests`, `--concurrency`, `--load-messages` e `--load-duration` para aj
 
 O token não substitui HTTPS: em ambientes acessíveis pela rede, termine TLS em um proxy reverso antes de expor a API. A configuração local acima limita a API à máquina local.
 
-O contrato público está em `docs/openapi.yaml`. Ele separa claramente os endpoints implementados dos planejados e documenta autenticação Bearer, janela configurável, respostas 401/503 e o canal WebSocket. Configure as origens web no `.env` com `CORS_ALLOWED_ORIGINS`, separadas por vírgula. O FastAPI também disponibiliza o contrato gerado em `http://127.0.0.1:8000/api/v1/openapi.json` e a documentação em `/api/v1/docs`.
+O contrato da API está em `docs/openapi.json`, gerado a partir do código; um teste em `API/tests` falha se os dois divergirem. A API também serve o contrato em `http://127.0.0.1:8000/openapi.json`.
 
 ## Receber e persistir leituras via MQTT
 

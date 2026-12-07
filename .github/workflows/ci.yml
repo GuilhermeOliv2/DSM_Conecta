@@ -27,7 +27,9 @@ jobs:
       POSTGRES_DB: dsm_conecta_ci
       MQTT_USER: ci_mqtt_user
       MQTT_PASSWORD: ci_mqtt_password
-      ADMIN_API_TOKEN: ci_admin_token
+      API_ADMIN_USERNAME: ci_admin
+      API_ADMIN_PASSWORD: ci_admin_password
+      JWT_SECRET: ci-jwt-secret-com-pelo-menos-32-bytes
       ANALYSIS_SIGMA_THRESHOLD: "2.0"
     steps:
       - name: Checkout
@@ -59,6 +61,15 @@ jobs:
       - name: Run message validator tests with coverage
         run: python -m pytest backend/tests --cov=ingestor --cov-report=term-missing --cov-fail-under=70
 
+      - name: Install API dependencies
+        run: python -m pip install -r API/requirements.txt httpx
+
+      - name: Static analysis of the API (flake8)
+        run: python -m flake8 API
+
+      - name: Run API tests
+        run: python -m pytest API/tests
+
   integration:
     name: Compose integration checks
     runs-on: ubuntu-latest
@@ -68,7 +79,9 @@ jobs:
       POSTGRES_DB: dsm_conecta_ci
       MQTT_USER: ci_mqtt_user
       MQTT_PASSWORD: ci_mqtt_password
-      ADMIN_API_TOKEN: ci_admin_token
+      API_ADMIN_USERNAME: ci_admin
+      API_ADMIN_PASSWORD: ci_admin_password
+      JWT_SECRET: ci-jwt-secret-com-pelo-menos-32-bytes
       ANALYSIS_SIGMA_THRESHOLD: "2.0"
     steps:
       - name: Checkout
@@ -163,9 +176,20 @@ jobs:
             --command "SELECT event_id FROM telemetry_event WHERE event_id = '$event_id';" \
             | grep --fixed-strings "$event_id"
 
+          for _ in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8000/health && break
+            sleep 1
+          done
+
+          token="$(curl --fail --silent \
+            --header "Content-Type: application/json" \
+            --data "{\"username\":\"$API_ADMIN_USERNAME\",\"password\":\"$API_ADMIN_PASSWORD\"}" \
+            http://127.0.0.1:8000/api/v1/auth/token \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["access_token"])')"
+
           curl --fail --silent \
-            --header "Authorization: Bearer $ADMIN_API_TOKEN" \
-            "http://127.0.0.1:8000/api/v1/metrics/summary?window_minutes=5" \
+            --header "Authorization: Bearer $token" \
+            "http://127.0.0.1:8000/api/v1/metrics/analysis?window_minutes=5" \
             | grep --fixed-strings '"content":"matriz_curricular"'
 
       - name: Run non-functional benchmark
