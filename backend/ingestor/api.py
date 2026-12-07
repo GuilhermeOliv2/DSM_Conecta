@@ -151,6 +151,10 @@ def criar_app(repositorio=None):
             if category is None or evento["category"] == category
         ]
 
+    @app.get("/api/v1/content")
+    async def listar_conteudo():
+        return await repositorio.listar_conteudo()
+
     @app.get(
         "/api/v1/metrics/summary",
         dependencies=[Depends(_validar_admin)],

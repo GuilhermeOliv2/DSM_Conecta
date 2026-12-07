@@ -50,12 +50,20 @@ O broker exige autenticação: ao subir, o container cria o arquivo de senhas a 
 docker compose up -d
 ```
 
-Na primeira vez o Docker baixa as imagens; depois é só iniciar. O `-d` deixa rodando em segundo plano. Na criação de um banco novo, o Docker também executa `postgres/init/001_eventos_telemetria.sql`.
+Na primeira vez o Docker baixa as imagens; depois é só iniciar. O `-d` deixa rodando em segundo plano. Na criação de um banco novo, o Docker executa os scripts SQL de `postgres/init`, incluindo as tabelas de telemetria e de conteúdo.
 
 Se o diretório de dados do PostgreSQL já existia antes da criação desse script, aplique-o uma vez manualmente, a partir da raiz do repositório:
 
 ```powershell
 Get-Content -Raw postgres/init/001_eventos_telemetria.sql |
+  docker exec -i dsm_conecta_db psql -U seu_usuario -d nome_do_banco
+```
+
+Para bancos já existentes, aplique também a tabela usada pelos destaques da
+tela inicial:
+
+```powershell
+Get-Content -Raw postgres/init/002_app_content.sql |
   docker exec -i dsm_conecta_db psql -U seu_usuario -d nome_do_banco
 ```
 
@@ -212,7 +220,7 @@ flutter run -d windows --dart-define=API_BASE_URL=http://127.0.0.1:8000
 flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-As telas **Cursos** e **Eventos** usam os endpoints públicos `GET /course/curriculum` e `GET /events`. A matriz curricular é servida pelo backend; a agenda retorna uma lista vazia até que eventos reais sejam cadastrados. Para executá-las, inicie o backend e o app com `API_BASE_URL` apontando para a API:
+As telas **Início**, **Cursos** e **Eventos** usam os endpoints públicos `GET /api/v1/content`, `GET /course/curriculum` e `GET /events` da API em `backend/ingestor/api.py`. Os destaques vêm da tabela `app_content`; a matriz curricular é servida pelo backend; a agenda retorna uma lista vazia até que eventos reais sejam cadastrados. Para executá-las, inicie o backend e o app com `API_BASE_URL` apontando para a API:
 
 ```powershell
 cd app/dsm_conecta
@@ -226,7 +234,7 @@ Para uma implantação acessível pela rede, substitua `127.0.0.1` pelo endereç
 
 ### Publicar telemetria pelo aplicativo
 
-O aplicativo publica eventos de navegação ao abrir/trocar de tela. Leituras de luminosidade e acelerômetro são publicadas após consentimento, no máximo uma vez a cada 10 segundos; coordenadas de localização não são incluídas. **Atenção:** o contrato atual do backend exige latitude, longitude e precisão em eventos `sensor` do app. Portanto, as leituras atuais sem coordenadas são rejeitadas e a integração de sensores permanece pendente de alinhamento com a política de privacidade. Os métodos de quiz e presença estão disponíveis no serviço de telemetria, mas só devem ser chamados por fluxos reais dessas funcionalidades.
+O aplicativo publica eventos de navegação ao abrir/trocar de tela. Após consentimento explícito, leituras de localização aproximada, luminosidade e acelerômetro são enviadas pelo MQTT, no máximo uma vez a cada 10 segundos. Eventos de sensor só são publicados quando latitude, longitude e precisão estão disponíveis, conforme o contrato do backend; revogar o consentimento interrompe a coleta e os envios. Os métodos de quiz e presença estão disponíveis no serviço de telemetria, mas só devem ser chamados por fluxos reais dessas funcionalidades.
 
 Configure o endereço e as credenciais MQTT ao iniciar o app. Use a porta `1883` para Android/desktop e `9001` para WebSocket no navegador:
 

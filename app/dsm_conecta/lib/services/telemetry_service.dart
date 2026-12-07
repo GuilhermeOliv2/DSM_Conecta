@@ -57,7 +57,18 @@ class TelemetryService {
   );
 
   Future<void> publishSensorReading(DeviceSensorReading reading) {
-    final payload = <String, Object>{};
+    final latitude = reading.latitude;
+    final longitude = reading.longitude;
+    final accuracy = reading.accuracyMeters;
+    if (latitude == null || longitude == null || accuracy == null) {
+      return Future<void>.value();
+    }
+
+    final payload = <String, Object>{
+      'latitude': latitude,
+      'longitude': longitude,
+      'accuracy': accuracy,
+    };
     if (reading.lux != null) payload['lux'] = reading.lux!;
     if (reading.accelerometerX != null) {
       payload['accelerometer_x'] = reading.accelerometerX!;

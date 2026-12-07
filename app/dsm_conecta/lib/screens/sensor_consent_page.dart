@@ -7,7 +7,6 @@ class SensorConsentPage extends StatefulWidget {
   const SensorConsentPage({
     super.key,
     required this.onConsentChanged,
-    this.onOpenDashboard,
     this.initialConsent = false,
     this.latestReading,
     this.sensorError,
@@ -15,7 +14,6 @@ class SensorConsentPage extends StatefulWidget {
   });
 
   final Future<void> Function(bool) onConsentChanged;
-  final VoidCallback? onOpenDashboard;
   final bool initialConsent;
   final DeviceSensorReading? latestReading;
   final String? sensorError;
@@ -60,17 +58,7 @@ class _SensorConsentPageState extends State<SensorConsentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Uso dos sensores'),
-        actions: [
-          if (widget.onOpenDashboard != null)
-            IconButton(
-              tooltip: 'Abrir painel de análises',
-              onPressed: widget.onOpenDashboard,
-              icon: const Icon(Icons.analytics_outlined),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Uso dos sensores')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
@@ -110,11 +98,10 @@ class _SensorConsentPageState extends State<SensorConsentPage> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Ao autorizar, a plataforma e os horários de início e fim da '
-              'sessão serão registrados. Com o consentimento, localização '
-              'aproximada, luminosidade e movimento serão enviados à API e '
-              'armazenados no banco no máximo uma vez por minuto. Você pode '
-              'revogar o envio dos sensores a qualquer momento.',
+              'Com o consentimento, localização aproximada, luminosidade e '
+              'movimento serão enviados pelo broker MQTT ao backend e '
+              'armazenados no banco, no máximo uma vez a cada 10 segundos. '
+              'Você pode revogar o envio dos sensores a qualquer momento.',
             ),
             const SizedBox(height: 12),
             CheckboxListTile(
@@ -127,8 +114,7 @@ class _SensorConsentPageState extends State<SensorConsentPage> {
                       setState(() => _hasReadTerms = value ?? false);
                     },
               title: const Text(
-                'Autorizo o registro da sessão e o envio dos sensores '
-                'descritos acima.',
+                'Autorizo o envio dos sensores descritos acima.',
               ),
               controlAffinity: ListTileControlAffinity.leading,
             ),

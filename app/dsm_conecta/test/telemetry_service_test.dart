@@ -48,7 +48,7 @@ void main() {
   );
 
   test(
-    'telemetria de sensores omite coordenadas e não envia payload vazio',
+    'telemetria de sensores inclui localização exigida pelo backend',
     () async {
       final transport = _FakeTelemetryTransport();
       final service = TelemetryService(
@@ -59,6 +59,7 @@ void main() {
         generatedAt: DateTime.utc(2025),
         latitude: 51.5,
         longitude: -0.1,
+        accuracyMeters: 8.5,
         lux: 120,
         accelerometerX: 1.2,
       );
@@ -67,9 +68,19 @@ void main() {
       await service.publishSensorReading(
         DeviceSensorReading(generatedAt: DateTime.utc(2025)),
       );
+      await service.publishSensorReading(
+        DeviceSensorReading(
+          generatedAt: DateTime.utc(2025),
+          latitude: 51.5,
+          longitude: -0.1,
+        ),
+      );
 
       expect(transport.topics, ['dsm/prod/app/sensor/readings']);
       expect(jsonDecode(transport.payloads.single)['payload'], {
+        'latitude': 51.5,
+        'longitude': -0.1,
+        'accuracy': 8.5,
         'lux': 120,
         'accelerometer_x': 1.2,
       });

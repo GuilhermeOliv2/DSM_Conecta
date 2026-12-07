@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from ingestor.repositorio_postgres import (
     SQL_INSERIR_EVENTO,
+    SQL_LISTAR_CONTEUDO,
     SQL_LISTAR_DESDE,
     RepositorioPostgres,
     evento_para_linha,
@@ -176,5 +177,34 @@ def test_listar_desde_decodifica_payload_json():
             "origin": "app",
             "timestamp": instante,
             "payload": {"tela": "matriz"},
+        }
+    ]
+
+
+def test_listar_conteudo_devolve_registros_como_dicionarios():
+    class PoolConteudo:
+        async def fetch(self, sql):
+            assert sql == SQL_LISTAR_CONTEUDO
+            return [
+                {
+                    "id": "item-1",
+                    "title": "Conheça o curso",
+                    "description": "Descrição do curso.",
+                    "category": "curso",
+                    "image_url": None,
+                }
+            ]
+
+    repo = RepositorioPostgres(PoolConteudo())
+
+    itens = asyncio.run(repo.listar_conteudo())
+
+    assert itens == [
+        {
+            "id": "item-1",
+            "title": "Conheça o curso",
+            "description": "Descrição do curso.",
+            "category": "curso",
+            "image_url": None,
         }
     ]

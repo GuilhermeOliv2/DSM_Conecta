@@ -200,6 +200,22 @@ paths:
                 items:
                   $ref: '#/components/schemas/EventItem'
 
+  /api/v1/content:
+    get:
+      summary: Lista os conteúdos publicados para a tela inicial
+      operationId: listPublishedContent
+      x-implementation-status: implemented
+      description: Retorna os destaques publicados cadastrados no PostgreSQL.
+      responses:
+        '200':
+          description: Conteúdos publicados retornados com sucesso.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AppContent'
+
   /faq:
     get:
       summary: Lista perguntas frequentes sobre o curso (RF06)
@@ -398,6 +414,26 @@ components:
         maximum: 60
         default: 5
   schemas:
+    AppContent:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - category
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        image_url:
+          type: string
+          nullable: true
     HealthStatus:
       type: object
       required:

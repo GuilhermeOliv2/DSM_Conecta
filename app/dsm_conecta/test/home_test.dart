@@ -162,13 +162,11 @@ void main() {
     await _tocar(tester, engrenagem);
     expect(find.text('Consentimento para coleta'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.textContaining('registro da sessão e o envio dos sensores'),
+      find.textContaining('Autorizo o envio dos sensores'),
       200,
       scrollable: find.byType(Scrollable),
     );
-    await tester.tap(
-      find.textContaining('registro da sessão e o envio dos sensores'),
-    );
+    await tester.tap(find.textContaining('Autorizo o envio dos sensores'));
     await tester.pump();
     await _tocar(
       tester,

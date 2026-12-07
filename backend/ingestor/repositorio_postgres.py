@@ -23,6 +23,13 @@ WHERE occurred_at >= $1
 ORDER BY occurred_at
 """
 
+SQL_LISTAR_CONTEUDO = """
+SELECT id::text AS id, title, description, category, image_url
+FROM app_content
+WHERE is_published = TRUE
+ORDER BY created_at DESC
+"""
+
 
 def _localizacao(evento):
     if not exige_localizacao(evento):
@@ -90,6 +97,11 @@ class RepositorioPostgres:
             }
             for linha in linhas
         ]
+
+    async def listar_conteudo(self):
+        pool = await self._obter_pool()
+        linhas = await pool.fetch(SQL_LISTAR_CONTEUDO)
+        return [dict(linha) for linha in linhas]
 
     async def fechar(self):
         if self._pool_proprio and self._pool is not None:

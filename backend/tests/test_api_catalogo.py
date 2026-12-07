@@ -7,6 +7,17 @@ class RepositorioFalso:
     async def listar_desde(self, instante):
         return []
 
+    async def listar_conteudo(self):
+        return [
+            {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "title": "Conheça o curso de DSM",
+                "description": "Informações sobre o curso.",
+                "category": "curso",
+                "image_url": None,
+            }
+        ]
+
 
 def test_matriz_curricular_retorna_as_40_disciplinas_agrupadas():
     cliente = TestClient(criar_app(RepositorioFalso()))
@@ -53,6 +64,23 @@ def test_eventos_rejeita_categoria_desconhecida():
     resposta = cliente.get("/events?category=INVALIDA")
 
     assert resposta.status_code == 422
+
+
+def test_conteudo_publico_retorna_destaques_do_repositorio():
+    cliente = TestClient(criar_app(RepositorioFalso()))
+
+    resposta = cliente.get("/api/v1/content")
+
+    assert resposta.status_code == 200
+    assert resposta.json() == [
+        {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "title": "Conheça o curso de DSM",
+            "description": "Informações sobre o curso.",
+            "category": "curso",
+            "image_url": None,
+        }
+    ]
 
 
 def test_cors_permite_porta_dinamica_do_servidor_flutter(monkeypatch):
