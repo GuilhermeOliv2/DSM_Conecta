@@ -242,6 +242,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Usuários ativos'), findsOneWidget);
+    expect(find.text('Suporte'), findsNothing);
     expect(find.text('Plataformas'), findsOneWidget);
     expect(find.text('Leituras dos sensores'), findsNWidgets(2));
     expect(find.text('12'), findsOneWidget);
@@ -330,6 +331,103 @@ void main() {
     });
   }
 
+  testWidgets('o login do painel vale até o app fechar', (tester) async {
+    var logins = 0;
+    final apiClient = DsmApiClient(
+      baseUri: Uri.parse('https://api.example.test'),
+      client: MockClient((request) async {
+        if (request.url.path == '/api/v1/auth/token') {
+          logins++;
+          return http.Response(
+            jsonEncode({'access_token': 't', 'expires_in': 900}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response(
+          '{"detail":"indisponível"}',
+          503,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    await tester.pumpWidget(_app(apiClient: apiClient));
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Painel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar no painel'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('admin-username')), 'a');
+    await tester.enterText(find.byKey(const Key('admin-password')), 'b');
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar'));
+    await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Entrar no painel'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('admin-username')), findsNothing);
+    expect(find.byTooltip('Abrir menu'), findsOneWidget);
+    expect(logins, 1);
+  });
+
+  testWidgets('o consentimento registra a sessão do app na API', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final chamadas = <String>[];
+    final apiClient = DsmApiClient(
+      baseUri: Uri.parse('https://api.example.test'),
+      client: MockClient((request) async {
+        chamadas.add('${request.url.path} ${request.body}');
+        if (request.url.path == '/api/v1/telemetry/session') {
+          return http.Response(
+            jsonEncode({
+              'session_id': 's1',
+              'session_token': 'tk',
+              'expires_at': '2026-12-08T00:00:00Z',
+            }),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response(
+          '{}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    await tester.pumpWidget(_app(apiClient: apiClient));
+    await tester.tap(find.byTooltip('Privacidade e sensores'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('Autorizo o envio dos sensores descritos acima.'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Autorizar uso dos sensores'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(chamadas, [
+      '/api/v1/telemetry/session {"platform":"Android"}',
+      '/api/v1/telemetry/session/consent {"granted":true}',
+    ]);
+
+    await tester.tap(
+      find.widgetWithText(OutlinedButton, 'Revogar consentimento'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(chamadas.skip(2), [
+      '/api/v1/telemetry/session/consent {"granted":false}',
+      '/api/v1/telemetry/session/end ',
+    ]);
+  });
+
   testWidgets('keeps the admin dashboard closed when login is rejected', (
     WidgetTester tester,
   ) async {
@@ -367,6 +465,16 @@ void main() {
     expect(find.text('Credenciais inválidas.'), findsOneWidget);
     expect(find.text('Usuários ativos'), findsNothing);
   });
+}
+
+DsmConectaApp _app({DsmApiClient? apiClient}) {
+  return DsmConectaApp(
+    onConsentChanged: (_) async {},
+    apiClient: apiClient,
+    catalogService: _catalogService(),
+    conteudoService: _conteudoService(),
+    telemetryService: TelemetryService(transport: _TestTelemetryTransport()),
+  );
 }
 
 CatalogService _catalogService() {

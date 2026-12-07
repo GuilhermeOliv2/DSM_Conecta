@@ -144,6 +144,12 @@ void main() {
     );
   });
 
+  testWidgets('o app não tem mais a aba Perfil', (tester) async {
+    await _abrir(tester, _servico([]));
+
+    expect(find.widgetWithText(NavigationDestination, 'Perfil'), findsNothing);
+  });
+
   testWidgets('tela larga usa menu lateral no lugar da barra inferior', (
     tester,
   ) async {
