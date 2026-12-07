@@ -24,7 +24,6 @@ class AnalyticsDashboardPage extends StatelessWidget {
   final VoidCallback? onOpenEvents;
 
   static const _red = Color(0xFFB10000);
-  static const _darkRed = Color(0xFF77040B);
   static const _page = Color(0xFFFFF8F7);
   static const _border = Color(0xFFF1D8D6);
 
@@ -79,18 +78,6 @@ class AnalyticsDashboardPage extends StatelessWidget {
                                     apiClient: apiClient,
                                     accessToken: accessToken,
                                     dashboardData: dashboardData,
-                                    onProfilePressed: () => _showMessage(
-                                      context,
-                                      'Perfil',
-                                      'As informações do perfil ainda não '
-                                          'estão disponíveis.',
-                                    ),
-                                    onSupportPressed: () => _showMessage(
-                                      context,
-                                      'Suporte',
-                                      'As opções de suporte ainda não estão '
-                                          'disponíveis.',
-                                    ),
                                   ),
                                 ),
                               ],
@@ -104,18 +91,6 @@ class AnalyticsDashboardPage extends StatelessWidget {
                                   apiClient: apiClient,
                                   accessToken: accessToken,
                                   dashboardData: dashboardData,
-                                  onProfilePressed: () => _showMessage(
-                                    context,
-                                    'Perfil',
-                                    'As informações do perfil ainda não '
-                                        'estão disponíveis.',
-                                  ),
-                                  onSupportPressed: () => _showMessage(
-                                    context,
-                                    'Suporte',
-                                    'As opções de suporte ainda não estão '
-                                        'disponíveis.',
-                                  ),
                                 ),
                                 const SizedBox(height: 18),
                                 _FeaturedPanel(
@@ -360,8 +335,6 @@ class _DashboardMain extends StatelessWidget {
     required this.apiClient,
     required this.accessToken,
     required this.dashboardData,
-    required this.onProfilePressed,
-    required this.onSupportPressed,
   });
 
   final int metricColumns;
@@ -369,33 +342,12 @@ class _DashboardMain extends StatelessWidget {
   final DsmApiClient apiClient;
   final String accessToken;
   final DashboardData dashboardData;
-  final VoidCallback onProfilePressed;
-  final VoidCallback onSupportPressed;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: Wrap(
-            spacing: 8,
-            children: [
-              _QuickAction(
-                icon: Icons.person_outline,
-                label: 'Perfil',
-                onPressed: onProfilePressed,
-              ),
-              _QuickAction(
-                icon: Icons.headset_mic_outlined,
-                label: 'Suporte',
-                onPressed: onSupportPressed,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
         _MetricsGrid(crossAxisCount: metricColumns, data: dashboardData),
         const SizedBox(height: 20),
         Padding(
@@ -413,48 +365,6 @@ class _DashboardMain extends StatelessWidget {
           dashboardData: dashboardData,
         ),
       ],
-    );
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFFFFF3F2),
-      borderRadius: BorderRadius.circular(9),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(9),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: AnalyticsDashboardPage._darkRed),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AnalyticsDashboardPage._darkRed,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

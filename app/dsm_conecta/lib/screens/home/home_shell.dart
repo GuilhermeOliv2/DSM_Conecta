@@ -16,7 +16,6 @@ const _abas = [
   (nome: 'Cursos', icone: Icons.menu_book_outlined, ativo: Icons.menu_book),
   (nome: 'Eventos', icone: Icons.event_outlined, ativo: Icons.event),
   (nome: 'Painel', icone: Icons.dashboard_outlined, ativo: Icons.dashboard),
-  (nome: 'Perfil', icone: Icons.person_outline, ativo: Icons.person),
 ];
 
 class HomeShell extends StatefulWidget {
@@ -56,8 +55,7 @@ class _HomeShellState extends State<HomeShell> {
         0 => 'inicio',
         1 => 'cursos',
         2 => 'eventos',
-        3 => 'painel',
-        _ => 'perfil',
+        _ => 'painel',
       }),
     );
   }
@@ -72,7 +70,6 @@ class _HomeShellState extends State<HomeShell> {
         CoursesPage(service: widget.catalogService),
         EventsPage(service: widget.catalogService),
         _EntradaPainel(onEntrar: (c) => widget.onAbrirPainel(c, _irPara)),
-        const _EmConstrucao('Tela de perfil em construção.'),
       ],
     );
 
@@ -190,13 +187,4 @@ class _EntradaPainel extends StatelessWidget {
       ),
     );
   }
-}
-
-class _EmConstrucao extends StatelessWidget {
-  const _EmConstrucao(this.texto);
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) => Center(child: Text(texto));
 }

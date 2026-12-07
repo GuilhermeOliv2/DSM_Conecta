@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'models/device_sensor_reading.dart';
@@ -49,6 +50,8 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   final _telemetryError = ValueNotifier<String?>(null);
   final _consentGiven = ValueNotifier<bool>(false);
   DateTime? _lastSensorEventAt;
+  String? _adminToken;
+  AppSession? _appSession;
 
   @override
   void initState() {
@@ -114,6 +117,45 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
       _consentGiven.value = false;
       rethrow;
     }
+    await _registerSession(consentGiven);
+  }
+
+  Future<void> _registerSession(bool consentGiven) async {
+    try {
+      if (consentGiven) {
+        final session =
+            _appSession ??
+            await _apiClient.startAppSession(platform: _platformName());
+        _appSession = session;
+        await _apiClient.recordSensorConsent(
+          sessionToken: session.sessionToken,
+          granted: true,
+        );
+        return;
+      }
+      final session = _appSession;
+      if (session == null) return;
+      _appSession = null;
+      await _apiClient.recordSensorConsent(
+        sessionToken: session.sessionToken,
+        granted: false,
+      );
+      await _apiClient.endAppSession(sessionToken: session.sessionToken);
+    } on Exception catch (error) {
+      if (mounted) _telemetryError.value = error.toString();
+    }
+  }
+
+  String _platformName() {
+    if (kIsWeb) return 'Web';
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android => 'Android',
+      TargetPlatform.iOS => 'iOS',
+      TargetPlatform.windows => 'Windows',
+      TargetPlatform.macOS => 'macOS',
+      TargetPlatform.linux => 'Linux',
+      TargetPlatform.fuchsia => 'Fuchsia',
+    };
   }
 
   Future<void> _publishSensorReading(DeviceSensorReading reading) async {
@@ -170,11 +212,14 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     BuildContext context,
     void Function(int aba) irPara,
   ) async {
-    final accessToken = await showDialog<String>(
-      context: context,
-      builder: (_) => AdminLoginDialog(apiClient: _apiClient),
-    );
+    final accessToken =
+        _adminToken ??
+        await showDialog<String>(
+          context: context,
+          builder: (_) => AdminLoginDialog(apiClient: _apiClient),
+        );
     if (!context.mounted || accessToken == null) return;
+    _adminToken = accessToken;
 
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
