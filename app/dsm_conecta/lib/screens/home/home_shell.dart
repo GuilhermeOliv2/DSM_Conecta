@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../courses_page.dart';
-import '../dashboard_metrics_page.dart';
 import '../events_page.dart';
 import '../../services/catalog_service.dart';
 import '../../services/conteudo_service.dart';
@@ -26,12 +25,14 @@ class HomeShell extends StatefulWidget {
     required this.servico,
     required this.catalogService,
     required this.onAbrirPrivacidade,
+    required this.onAbrirPainel,
     required this.onNavigation,
   });
 
   final ConteudoService servico;
   final CatalogService catalogService;
   final void Function(BuildContext) onAbrirPrivacidade;
+  final Future<void> Function(BuildContext) onAbrirPainel;
   final Future<void> Function(String) onNavigation;
 
   @override
@@ -70,13 +71,13 @@ class _HomeShellState extends State<HomeShell> {
         HomePage(servico: widget.servico, onConhecerCurso: () => _irPara(1)),
         CoursesPage(service: widget.catalogService),
         EventsPage(service: widget.catalogService),
-        const DashboardMetricsPage(),
+        _EntradaPainel(onEntrar: widget.onAbrirPainel),
         const _EmConstrucao('Tela de perfil em construção.'),
       ],
     );
 
     return Scaffold(
-      appBar: _aba == 1 || _aba == 2 || _aba == 3
+      appBar: _aba == 1 || _aba == 2
           ? null
           : AppBar(
               title: const Text.rich(
@@ -156,6 +157,37 @@ class _HomeShellState extends State<HomeShell> {
                   ),
               ],
             ),
+    );
+  }
+}
+
+class _EntradaPainel extends StatelessWidget {
+  const _EntradaPainel({required this.onEntrar});
+
+  final Future<void> Function(BuildContext) onEntrar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.lock_outline, size: 48, color: vinho),
+            const SizedBox(height: 12),
+            const Text(
+              'Área da coordenação, com métricas de acesso e dos sensores.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => onEntrar(context),
+              child: const Text('Entrar no painel'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'models/device_sensor_reading.dart';
+import 'screens/admin_login_dialog.dart';
+import 'screens/analytics_dashboard_page.dart';
 import 'screens/home/home_shell.dart';
 import 'screens/sensor_consent_page.dart';
 import 'services/catalog_service.dart';
 import 'services/conteudo_service.dart';
 import 'services/device_sensor_service.dart';
+import 'services/dsm_api_client.dart';
 import 'services/telemetry_service.dart';
 import 'theme/tema.dart';
 
@@ -22,12 +25,14 @@ class DsmConectaApp extends StatefulWidget {
     this.telemetryService,
     this.catalogService,
     this.conteudoService,
+    this.apiClient,
   });
 
   final Future<void> Function(bool)? onConsentChanged;
   final TelemetryService? telemetryService;
   final CatalogService? catalogService;
   final ConteudoService? conteudoService;
+  final DsmApiClient? apiClient;
 
   @override
   State<DsmConectaApp> createState() => _DsmConectaAppState();
@@ -38,6 +43,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
   late final TelemetryService _telemetryService;
   late final CatalogService _catalogService;
   late final ConteudoService _conteudoService;
+  late final DsmApiClient _apiClient;
   final _latestReading = ValueNotifier<DeviceSensorReading?>(null);
   final _sensorError = ValueNotifier<String?>(null);
   final _telemetryError = ValueNotifier<String?>(null);
@@ -50,6 +56,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     _telemetryService = widget.telemetryService ?? TelemetryService();
     _catalogService = widget.catalogService ?? CatalogService();
     _conteudoService = widget.conteudoService ?? ConteudoService();
+    _apiClient = widget.apiClient ?? DsmApiClient();
     _sensorService = DeviceSensorService(onReading: _handleSensorReading);
   }
 
@@ -59,6 +66,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     unawaited(_telemetryService.dispose());
     _catalogService.dispose();
     _conteudoService.dispose();
+    _apiClient.close();
     _latestReading.dispose();
     _sensorError.dispose();
     _telemetryError.dispose();
@@ -122,8 +130,10 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     await _publish(() => _telemetryService.publishSensorReading(reading));
   }
 
-  Future<void> _publishNavigation(String screen) =>
-      _publish(() => _telemetryService.publishInteraction(screen));
+  Future<void> _publishNavigation(String screen) async {
+    if (!_consentGiven.value) return;
+    await _publish(() => _telemetryService.publishInteraction(screen));
+  }
 
   Future<void> _publish(Future<void> Function() publish) async {
     try {
@@ -156,6 +166,24 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
     );
   }
 
+  Future<void> _openAdminDashboard(BuildContext context) async {
+    final accessToken = await showDialog<String>(
+      context: context,
+      builder: (_) => AdminLoginDialog(apiClient: _apiClient),
+    );
+    if (!context.mounted || accessToken == null) return;
+
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AnalyticsDashboardPage(
+          apiClient: _apiClient,
+          accessToken: accessToken,
+          onOpenSensors: () => _openPrivacy(context),
+        ),
+      ),
+    );
+  }
+
   void _handleSensorReading(DeviceSensorReading reading) {
     if (!mounted) return;
     _latestReading.value = reading;
@@ -171,6 +199,7 @@ class _DsmConectaAppState extends State<DsmConectaApp> {
         servico: _conteudoService,
         catalogService: _catalogService,
         onAbrirPrivacidade: _openPrivacy,
+        onAbrirPainel: _openAdminDashboard,
         onNavigation: _publishNavigation,
       ),
     );
