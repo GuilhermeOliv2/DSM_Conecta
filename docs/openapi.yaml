@@ -4,13 +4,74 @@ info:
   description: Especificação da interface de programação REST para o aplicativo DSM Conecta.
   version: 1.0.0
 servers:
-  - url: http://localhost:8000/api/v1
+  - url: http://localhost:8000
     description: Servidor Local
+  - url: ws://localhost:8000
+    description: Servidor Local de WebSocket
+    variables: {}
 
 paths:
+  /health:
+    get:
+      summary: Verifica a disponibilidade da API
+      description: Endpoint público usado por Docker, CI e monitoramento.
+      operationId: healthCheck
+      x-implementation-status: implemented
+      responses:
+        '200':
+          description: API disponível.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+              example:
+                status: ok
+
+  /api/v1/openapi.json:
+    get:
+      summary: Retorna o contrato OpenAPI gerado pelo FastAPI
+      x-implementation-status: implemented
+      responses:
+        '200':
+          description: Documento OpenAPI gerado pela aplicação.
+
+  /api/v1/ws/metrics:
+    get:
+      summary: Canal WebSocket de métricas em tempo real
+      description: >
+        Conexão WebSocket protegida por token Bearer no cabeçalho Authorization.
+        O servidor envia um resumo JSON a cada segundo. Navegadores WebSocket
+        nativos não permitem adicionar cabeçalhos HTTP arbitários; use uma
+        sessão autenticada ou um proxy que injete o cabeçalho em produção.
+      operationId: metricsWebSocket
+      x-implementation-status: implemented
+      x-websocket:
+        url: /api/v1/ws/metrics
+        authentication: "Authorization: Bearer <token>"
+        query_parameters:
+          window_minutes:
+            type: integer
+            minimum: 1
+            maximum: 60
+            default: 5
+        update_interval_seconds: 1
+        close_codes:
+          1008: Token ausente, inválido ou janela fora do limite.
+          1011: Token administrativo não configurado no servidor.
+      responses:
+        '101':
+          description: Conexão WebSocket estabelecida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsSummary'
+        '1008':
+          description: Conexão recusada por autenticação ou janela inválida.
+
   /telemetry/events:
     post:
       summary: Recebe um evento do aplicativo ou do nó sensor simulado
+      x-implementation-status: planned
       description: Valida e aceita eventos de telemetria antes da ingestão.
       parameters:
         - name: X-MQTT-Topic
@@ -33,6 +94,8 @@ paths:
   /course:
     get:
       summary: Retorna informações institucionais do curso (RF01)
+      operationId: getCourse
+      x-implementation-status: planned
       description: Recupera perfil do egresso, duração, turnos e formas de ingresso.
       responses:
         '200':
@@ -45,7 +108,9 @@ paths:
   /course/curriculum:
     get:
       summary: Retorna a matriz curricular do curso (RF02)
-      description: Lista as matérias divididas por semestre com resumo do que é ensinado.
+      operationId: getCurriculum
+      x-implementation-status: implemented
+      description: Lista as matérias do currículo DSM divididas por semestre.
       responses:
         '200':
           description: Matriz curricular retornada com sucesso.
@@ -59,6 +124,8 @@ paths:
   /projects:
     get:
       summary: Lista os projetos desenvolvidos pelos alunos (RF03)
+      operationId: listProjects
+      x-implementation-status: planned
       description: Retorna a lista de projetos com imagem, descrição completa e tecnologias empregadas.
       responses:
         '200':
@@ -73,6 +140,8 @@ paths:
   /quiz/submit:
     post:
       summary: Submete as respostas do quiz vocacional (RF09)
+      operationId: submitQuiz
+      x-implementation-status: planned
       description: Recebe as alternativas selecionadas e devolve o perfil orientativo.
       requestBody:
         required: true
@@ -91,6 +160,7 @@ paths:
   /testimonials:
     get:
       summary: Exibe depoimentos de estudantes e egressos (RF04)
+      x-implementation-status: planned
       description: Retorna uma lista de depoimentos em formato de texto, incluindo imagem de perfil do autor e seu vínculo com o curso.
       responses:
         '200':
@@ -104,7 +174,11 @@ paths:
   /events:
     get:
       summary: Apresenta a agenda de eventos, prazos e processo seletivo (RF05)
-      description: Retorna a lista de eventos institucionais, datas importantes e etapas do vestibular/seleção, com filtros por categoria.
+      x-implementation-status: implemented
+      description: >
+        Retorna eventos institucionais, datas importantes e etapas do
+        vestibular/seleção, com filtros por categoria. A rota retorna uma lista
+        vazia enquanto não houver eventos reais cadastrados no backend.
       parameters:
         - name: category
           in: query
@@ -126,9 +200,26 @@ paths:
                 items:
                   $ref: '#/components/schemas/EventItem'
 
+  /api/v1/content:
+    get:
+      summary: Lista os conteúdos publicados para a tela inicial
+      operationId: listPublishedContent
+      x-implementation-status: implemented
+      description: Retorna os destaques publicados cadastrados no PostgreSQL.
+      responses:
+        '200':
+          description: Conteúdos publicados retornados com sucesso.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AppContent'
+
   /faq:
     get:
       summary: Lista perguntas frequentes sobre o curso (RF06)
+      x-implementation-status: planned
       description: Retorna uma lista de perguntas e respostas mais comuns sobre o DSM.
       responses:
         '200':
@@ -143,6 +234,7 @@ paths:
   /contact/coordination:
     post:
       summary: Envia mensagem à coordenação do curso (RF06)
+      x-implementation-status: planned
       description: Permite o envio de dúvidas e mensagens diretamente para a coordenação.
       requestBody:
         required: true
@@ -164,10 +256,268 @@ paths:
                   message:
                     type: string
                     example: "Sua mensagem foi enviada com sucesso para a coordenação."
-  
+
+  /api/v1/metrics/summary:
+    get:
+      summary: Retorna métricas agregadas da janela atual (RF19, RF21, RF22)
+      operationId: getMetricsSummary
+      x-implementation-status: implemented
+      description: >
+        Conta sessões ativas e presenças por evento, distribui os resultados do
+        questionário e informa a média móvel e desvios estatísticos do volume
+        de acessos. A janela padrão é de 5 minutos.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WindowMinutes'
+      responses:
+        '200':
+          description: Métricas agregadas da janela solicitada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsSummary'
+        '401':
+          description: Token administrativo ausente ou inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Token administrativo não configurado no serviço.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /api/v1/metrics/content-ranking:
+    get:
+      summary: Retorna o ranking de conteúdos acessados (RF20)
+      operationId: getContentRanking
+      x-implementation-status: implemented
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WindowMinutes'
+      responses:
+        '200':
+          description: Ranking calculado para a janela solicitada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  window_seconds:
+                    type: integer
+                  content_ranking:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ContentRanking'
+        '401':
+          description: Token administrativo ausente ou inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Token administrativo não configurado no serviço.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /api/v1/metrics/quiz-distribution:
+    get:
+      summary: Retorna a distribuição de resultados do questionário (RF21)
+      operationId: getQuizDistribution
+      x-implementation-status: implemented
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WindowMinutes'
+      responses:
+        '200':
+          description: Contagem por perfil registrado na janela.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  window_seconds:
+                    type: integer
+                  quiz_distribution:
+                    type: object
+                    additionalProperties:
+                      type: integer
+        '401':
+          description: Token administrativo ausente ou inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Token administrativo não configurado no serviço.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /api/v1/metrics/anomalies:
+    get:
+      summary: Retorna a análise de desvios do volume de acessos (RF22)
+      operationId: getAccessAnomalies
+      x-implementation-status: implemented
+      description: >
+        Compara o intervalo mais recente com os quatro intervalos anteriores.
+        Cada intervalo corresponde a um quinto da janela; o alerta é ativado
+        quando os acessos atuais superam a média anterior em mais de dois
+        desvios padrão.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WindowMinutes'
+      responses:
+        '200':
+          description: Resultado da análise estatística da janela.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessAnalysis'
+        '401':
+          description: Token administrativo ausente ou inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Token administrativo não configurado no serviço.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
 
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    WindowMinutes:
+      name: window_minutes
+      in: query
+      required: false
+      description: Janela móvel entre 1 e 60 minutos.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 60
+        default: 5
   schemas:
+    AppContent:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - category
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+    HealthStatus:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [ok]
+          example: ok
+    ApiError:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          example: Token administrativo ausente ou inválido.
+    WebSocketClose:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum: [1008, 1011]
+        reason:
+          type: string
+    MetricsSummary:
+      type: object
+      required:
+        - window_seconds
+        - active_visitors
+        - presences
+        - presences_by_event
+        - content_ranking
+        - quiz_distribution
+        - analysis
+      properties:
+        window_seconds:
+          type: integer
+        active_visitors:
+          type: integer
+        presences:
+          type: integer
+        presences_by_event:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventPresenceCount'
+        content_ranking:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentRanking'
+        quiz_distribution:
+          type: object
+          additionalProperties:
+            type: integer
+        analysis:
+          $ref: '#/components/schemas/AccessAnalysis'
+    ContentRanking:
+      type: object
+      properties:
+        content:
+          type: string
+        accesses:
+          type: integer
+    EventPresenceCount:
+      type: object
+      properties:
+        event_id:
+          type: string
+          description: "unassigned quando o payload não identifica o evento."
+        count:
+          type: integer
+    AccessAnalysis:
+      type: object
+      properties:
+        window_accesses:
+          type: integer
+        moving_average:
+          type: number
+        standard_deviation:
+          type: number
+        threshold:
+          type: number
+        anomaly_detected:
+          type: boolean
     TelemetryEvent:
       type: object
       required:

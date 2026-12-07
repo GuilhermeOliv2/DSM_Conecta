@@ -44,4 +44,6 @@ class ConteudoService {
       throw ConteudoException('Não foi possível carregar o conteúdo: $erro');
     }
   }
+
+  void dispose() => _client.close();
 }

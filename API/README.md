@@ -109,10 +109,12 @@ minutos sem leituras e é encerrada ao revogar o consentimento ou sair do app.
 As leituras incluem localização aproximada, luminosidade e acelerômetro,
 vinculadas ao consentimento e sujeitas à retenção de 90 dias.
 
-Para permitir chamadas do Flutter Web, configure `CORS_ALLOWED_ORIGINS` com
-uma lista separada por vírgulas contendo as origens exatas da aplicação, por
-exemplo `http://localhost:5000`. Sem essa variável, CORS permanece desabilitado.
-Não use `*` em produção. Clientes Android e iOS não dependem de CORS.
+Para permitir chamadas do Flutter Web, `http://localhost` e
+`http://127.0.0.1` são aceitos em qualquer porta de desenvolvimento. Para
+outras origens, configure `API_CORS_ORIGINS` com uma lista separada por
+vírgulas contendo as origens exatas da aplicação. `CORS_ALLOWED_ORIGINS` é
+mantida como nome legado se `API_CORS_ORIGINS` não estiver definido. Não use
+`*` em produção. Clientes Android e iOS não dependem de CORS.
 
 ## Executar localmente
 

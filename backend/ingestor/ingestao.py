@@ -22,6 +22,9 @@ class Ingestor:
             evento = validar_mensagem(texto, topico=topico)
         except MensagemInvalida:
             return INVALIDA
+        if evento is None:
+            logger.info("Mensagem duplicada descartada")
+            return DUPLICADA
 
         try:
             gravou = await self._repositorio.salvar(evento, topico)
@@ -32,6 +35,7 @@ class Ingestor:
         if not gravou:
             logger.info("Mensagem duplicada descartada: %s", evento["event_id"])
             return DUPLICADA
+        logger.info("Mensagem persistida: %s", evento["event_id"])
         return GRAVADA
 
     async def publicar(self, texto, topico=None):

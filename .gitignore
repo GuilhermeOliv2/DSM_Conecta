@@ -77,3 +77,5 @@ htmlcov/
 temp_exp/
 nw
 sla.csv
+
+**/Flutter/Generated.xcconfig

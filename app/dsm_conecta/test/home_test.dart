@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dsm_conecta/main.dart';
+import 'package:dsm_conecta/services/catalog_service.dart';
 import 'package:dsm_conecta/services/conteudo_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -40,7 +41,11 @@ Future<void> _abrir(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    DsmConectaApp(conteudoService: servico, onConsentChanged: (_) async {}),
+    DsmConectaApp(
+      conteudoService: servico,
+      catalogService: _catalogService(),
+      onConsentChanged: (_) async {},
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -119,12 +124,24 @@ void main() {
     expect(find.text('Nenhum destaque por enquanto.'), findsOneWidget);
   });
 
-  testWidgets('Conhecer o curso abre a aba Cursos', (tester) async {
+  testWidgets('Conhecer o curso abre os cursos da API', (tester) async {
     await _abrir(tester, _servico([]));
 
     await _tocar(tester, find.text('Conhecer o curso'));
 
-    expect(find.text('Tela de cursos em construção.'), findsOneWidget);
+    expect(find.text('Disciplinas DSM'), findsOneWidget);
+    expect(find.text('Algoritmos e Lógica de Programação'), findsOneWidget);
+  });
+
+  testWidgets('a aba Painel mantém as métricas administrativas', (
+    tester,
+  ) async {
+    await _abrir(tester, _servico([]));
+
+    await _tocar(tester, find.widgetWithText(NavigationDestination, 'Painel'));
+
+    expect(find.text('Painel de métricas'), findsOneWidget);
+    expect(find.text('Token administrativo'), findsOneWidget);
   });
 
   testWidgets('tela larga usa menu lateral no lugar da barra inferior', (
@@ -145,13 +162,11 @@ void main() {
     await _tocar(tester, engrenagem);
     expect(find.text('Consentimento para coleta'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.textContaining('registro da sessão e o envio dos sensores'),
+      find.textContaining('Autorizo o envio dos sensores'),
       200,
       scrollable: find.byType(Scrollable),
     );
-    await tester.tap(
-      find.textContaining('registro da sessão e o envio dos sensores'),
-    );
+    await tester.tap(find.textContaining('Autorizo o envio dos sensores'));
     await tester.pump();
     await _tocar(
       tester,
@@ -174,4 +189,36 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+CatalogService _catalogService() {
+  return CatalogService(
+    client: MockClient((request) async {
+      if (request.url.path == '/course/curriculum') {
+        return http.Response(
+          '''
+          [
+            {
+              "semester": 1,
+              "subjects": [
+                {"name": "Algoritmos e Lógica de Programação"}
+              ]
+            }
+          ]
+          ''',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/events') {
+        return http.Response(
+          '[]',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('Not found', 404);
+    }),
+    baseUrl: 'http://api.teste',
+  );
 }
