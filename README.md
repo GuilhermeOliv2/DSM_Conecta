@@ -1,5 +1,7 @@
 # DSM Conecta
 
+[Baixar APK para Android](./app-release.apk)
+
 Aplicativo de divulgação do curso de **Desenvolvimento de Software Multiplataforma (DSM)** da FATEC.
 
 No app, o visitante conhece o curso, consulta a matriz curricular e acompanha os eventos. A coordenação acessa um painel com as métricas de uso, coletadas de forma anônima e só com o consentimento do visitante.
