@@ -57,7 +57,9 @@ Abra o `.env` e preencha os campos vazios com valores à sua escolha:
 docker compose up -d --build
 ```
 
-Na primeira vez demora alguns minutos para baixar as imagens. Para conferir se deu certo, abra <http://127.0.0.1:8000/health> no navegador; deve aparecer `"status":"ok"`.
+Na primeira vez demora alguns minutos para baixar as imagens. A API usada pelo
+app já está hospedada em <https://dsmconecta-delta.vercel.app>; para conferir
+o servidor local do Docker, abra <http://127.0.0.1:8000/health>.
 
 ### 5. Abrir o app
 
@@ -70,10 +72,10 @@ flutter run -d chrome --dart-define=MQTT_USER=$($cfg.MQTT_USER) --dart-define=MQ
 Pop-Location
 ```
 
-A primeira linha lê o usuário e a senha do broker do `.env`, para não precisar digitá-los. Para fechar o app, aperte `q` no terminal; assim ele volta sozinho para a raiz do projeto. Para outras plataformas, troque `-d chrome`:
+A primeira linha lê o usuário e a senha do broker do `.env`, para não precisar digitá-los. O app usa a API hospedada por padrão. Para usar a API local em vez dela, acrescente `--dart-define=API_BASE_URL=http://127.0.0.1:8000` no Chrome ou Windows. Para fechar o app, aperte `q` no terminal; assim ele volta sozinho para a raiz do projeto. Para outras plataformas, troque `-d chrome`:
 
 - **Windows:** `-d windows`
-- **Emulador Android:** `-d emulator-5554` (veja o nome com `flutter devices`) e acrescente `--dart-define=API_BASE_URL=http://10.0.2.2:8000 --dart-define=MQTT_HOST=10.0.2.2`
+- **Emulador Android:** `-d emulator-5554` (veja o nome com `flutter devices`). Para API local, acrescente `--dart-define=API_BASE_URL=http://10.0.2.2:8000`; `--dart-define=MQTT_HOST=10.0.2.2` só é necessário se o broker MQTT estiver rodando na máquina local.
 
 ### 6. Usar
 
@@ -94,7 +96,7 @@ A primeira linha lê o usuário e a senha do broker do `.env`, para não precisa
 | Sintoma | O que fazer |
 | :--- | :--- |
 | `docker compose` falha dizendo que não encontra o Docker | Abra o Docker Desktop e espere ele terminar de iniciar |
-| O app mostra erro ao carregar o conteúdo | Confira se o passo 4 terminou e se <http://127.0.0.1:8000/health> responde |
+| O app mostra erro ao carregar o conteúdo | Confira <https://dsmconecta-delta.vercel.app/health>; se estiver usando a API local, confira <http://127.0.0.1:8000/health> |
 | Erro de autorização ao enviar dados dos sensores | O app foi aberto sem o usuário e a senha do broker; rode o passo 5 de novo |
 | Login do painel recusado | Use exatamente o `API_ADMIN_USERNAME` e o `API_ADMIN_PASSWORD` do `.env` |
 | "Estrutura do banco incompleta" ou "Nenhum destaque por enquanto" | O banco foi criado por uma versão antiga do projeto; veja abaixo |
