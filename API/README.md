@@ -136,10 +136,10 @@ A versão web do app pode chamar a API a partir de `localhost` ou
 O arquivo `.env` deve conter também `POSTGRES_HOST=127.0.0.1` e
 `POSTGRES_PORT=5432`. No Compose, o host do banco é `postgres`.
 
-Configure o endereço da API no app com
-`--dart-define=API_BASE_URL=https://api.exemplo.com`. Para um emulador Android
-com API local, use `http://10.0.2.2:8000`; em dispositivo físico, use o IP
-acessível da máquina que hospeda a API. Em produção, use HTTPS.
+O app usa `https://dsmconecta-delta.vercel.app` como endereço padrão da API.
+Para sobrescrevê-lo, use `--dart-define=API_BASE_URL=<URL>`. Para um emulador
+Android com API local, use `http://10.0.2.2:8000`; em dispositivo físico,
+use o IP acessível da máquina que hospeda a API. Em produção, use HTTPS.
 
 ## Obter token
 

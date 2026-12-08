@@ -20,7 +20,7 @@ class CatalogService {
     http.Client? client,
     this.baseUrl = const String.fromEnvironment(
       'API_BASE_URL',
-      defaultValue: 'http://127.0.0.1:8000',
+      defaultValue: 'https://dsmconecta-delta.vercel.app',
     ),
   }) : _client = client ?? http.Client();
 
