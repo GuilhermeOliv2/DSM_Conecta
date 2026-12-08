@@ -113,3 +113,45 @@ Pode rodar mais de uma vez sem problema. Depois, reabra o app.
 ## Para quem vai desenvolver
 
 Serviços, testes, ensaios dos requisitos não funcionais e o funcionamento interno estão em [docs/desenvolvimento.md](docs/desenvolvimento.md). A documentação interativa da API fica em <http://127.0.0.1:8000/docs> com o servidor rodando.
+
+## Publicar a API na Vercel
+
+A raiz do repositório já contém a entrada FastAPI e a configuração da Vercel.
+O deploy publica somente a API; o PostgreSQL precisa estar hospedado em um
+serviço acessível pela internet, e o broker/ingestor MQTT do Docker Compose
+continua sendo um serviço separado.
+
+Configure no projeto da Vercel, em **Settings → Environment Variables**:
+
+- `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` e
+  `POSTGRES_PASSWORD`, usando os dados do banco externo.
+- `API_ADMIN_USERNAME`, `API_ADMIN_PASSWORD` e `JWT_SECRET` (com pelo menos
+  32 bytes).
+- `API_CORS_ORIGINS` com a origem exata do app web em produção. Se não for
+  definida, a API usa `CORS_ALLOWED_ORIGINS`.
+- Opcionalmente, `JWT_EXPIRE_MINUTES` e `ANALYSIS_SIGMA_THRESHOLD`.
+
+O arquivo `.env` local não é enviado automaticamente para a Vercel. Cadastre
+os valores diretamente nas variáveis do projeto e não use `localhost` como
+`POSTGRES_HOST`.
+
+Na raiz do repositório, vincule o projeto e faça o deploy de produção:
+
+```powershell
+npm install --global vercel
+vercel login
+vercel
+vercel --prod
+```
+
+Não é necessário definir um Build Command personalizado: `vercel --prod`
+instala as dependências e constrói a função automaticamente. Para executar a
+etapa de build separadamente antes do deploy:
+
+```powershell
+vercel build
+vercel deploy --prebuilt --prod
+```
+
+O endpoint WebSocket `/api/v1/ws/metrics` requer o Fluid Compute habilitado na
+Vercel (suporte em beta).
